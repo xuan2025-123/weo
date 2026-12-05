@@ -1,0 +1,19 @@
+# 解包/分析临时文件
+_extract/
+*_extracted/
+pyinstxtractor.py
+
+# 工作区本地数据
+.workbuddy/
+
+# 常见临时与敏感文件
+*.tmp
+*.log
+*.swp
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
