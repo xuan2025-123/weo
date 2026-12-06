@@ -7,6 +7,10 @@
 set -e
 
 CPP="C:/Users/XUAN/Documents/weo/cpp-env-check"
+ROOT="C:/Users/XUAN/Documents/weo"
+# 产品目录：源码与编译产物同处一���
+P1="$ROOT/FileAttrTool_cpp"
+P2="$ROOT/FileAttrTool_v2_cpp"
 WINLIB="C:/Users/XUAN/DevTools/winlibs-gcc16/mingw64/bin"
 ICO="C:/Users/XUAN/Documents/weo/cpp-env-check/icons"
 BUILD="C:/tmp/ico_build"
@@ -28,7 +32,7 @@ echo "==> 拆分图标为 RCDATA"
 
 # ---- FileAttrTool v1 -> FileAttrTool_cpp.exe ----
 echo "==> 构建 FileAttrTool_cpp.exe"
-cp "$CPP/FileAttrTool_v1.cpp" "$BUILD/v1.cpp"
+cp "$P1/FileAttrTool_v1.cpp" "$BUILD/v1.cpp"
 cp "$CPP/appicon.h" "$BUILD/appicon.h"
 cat "$BUILD/v1/v1.rc" > "$BUILD/v1_full.rc"
 "$WINDRES" -O coff -i "$BUILD/v1_full.rc" -o "$BUILD/v1.res.o"
@@ -38,7 +42,7 @@ cat "$BUILD/v1/v1.rc" > "$BUILD/v1_full.rc"
 
 # ---- FileAttrTool v2 -> FileAttrTool_v2_cpp.exe ----
 echo "==> 构建 FileAttrTool_v2_cpp.exe"
-cp "$CPP/FileAttrTool_v2.cpp" "$BUILD/v2.cpp"
+cp "$P2/FileAttrTool_v2.cpp" "$BUILD/v2.cpp"
 cat "$BUILD/v2/v2.rc" > "$BUILD/v2_full.rc"
 "$WINDRES" -O coff -i "$BUILD/v2_full.rc" -o "$BUILD/v2.res.o"
 "$GXX" -std=c++17 -O2 -mwindows -static -o "$BUILD/FileAttrTool_v2_cpp.exe" \
@@ -53,5 +57,9 @@ echo "==> 注入 calculator.exe 图标"
     "C:/tmp/ico_build/calculator.exe" 1
 cp -f "C:/tmp/ico_build/calculator.exe" "C:/Users/XUAN/Documents/weo/calculator.exe"
 
+# ---- 产物落回各自产品目录（与源码同目录）----
+cp -f "$BUILD/FileAttrTool_cpp.exe"    "$P1/FileAttrTool_cpp.exe"
+cp -f "$BUILD/FileAttrTool_v2_cpp.exe" "$P2/FileAttrTool_v2_cpp.exe"
+
 echo "==> 完成"
-ls -la "$BUILD"/*.exe
+ls -la "$P1"/*.exe "$P2"/*.exe
