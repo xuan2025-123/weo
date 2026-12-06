@@ -84,6 +84,37 @@ bash cpp-env-check/build_contextmenu.sh
 - 内核 DLL 释放后会被系统锁定，**第二次运行时直接复用**（校验文件大小），
   否则重写会失败于 `ERROR_SHARING_VIOLATION`。
 
+### 图标注入的两条路径（有个容易踩的坑）
+
+| 工具 | 用途 | DIB 存储格式 |
+|---|---|---|
+| `ico_split.py` | 构建期把 ICO 编成 `.rc` 供 `windres` 编译 | **top-down**（`biHeight` 为负，ICO 标准） |
+| `pe_replace_icon.py` | 事后给无源码 EXE 注入图标 | **bottom-up**（`biHeight` 为正 + 像素倒序） |
+
+两种格式都能被 Windows 正确显示，但**同一次转换里必须保持一致**：
+若声明 bottom-up 却写入自上而下的像素，图标会整体上下颠倒
+（菜单面板翻转、鼠标箭头跑到左上角）。`ico_split.py` 曾因此出错，
+现已修复 —— 改用 top-down，AND 掩码与像素保持同向。
+
+### 图标在窗口上的显示差异
+
+| 程序 | 资源管理器图标 | 窗口标题栏图标 |
+|---|---|---|
+| C++ 原生版（`FileAttrTool_cpp` 等） | ✓ | ✓ 显式 `LoadIconW` + `WM_SETICON` |
+| Python 版（tkinter / PySide6） | ✓ | ✗ tkinter 用系统默认应用图标 |
+
+tkinter 的 toplevel 窗口在 Windows 上由 Tk 自己注册窗口类并使用
+`IDI_APPLICATION`，**不读取 EXE 资源里的图标**，因此注入 EXE 图标
+只能影响资源管理器的显示。要让 tkinter 窗口显示自定义图标，必须在
+Python 代码里显式设置：
+
+```python
+root.iconbitmap('app.ico')          # 或
+# 用 ctypes 直接发 WM_SETICON
+```
+
+C++ 重写版不存在此限制，已完整实现标题栏图标。
+
 ### 图标工具链
 
 | 文件 | 作用 |
