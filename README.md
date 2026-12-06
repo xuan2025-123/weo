@@ -81,3 +81,25 @@ bash cpp-env-check/build_icons.sh
 - [_repos/system-tools-manager](_repos/system-tools-manager) —— 右键菜单 / 开机自启动管理
 - [game](game) —— 网页小游戏合集（29 款单文件 HTML + 桌面版 EXE）
 - [极域](极域) —— 极域电子教室学生端进程与驱动管理脚本
+
+## 磁盘占用说明
+
+当前工作区约 623 MB，其中约 217 MB 是各仓库的 `.git` 历史：
+
+| 仓库 | `.git` | 原因 |
+|---|---|---|
+| `game` | 79 MB | 历史中存有一份 78 MB 的 `小游戏合集.exe` |
+| `_repos/system-tools-manager` | 72 MB | 历史中存有 63 MB + 13 MB 的 EXE |
+| `_repos/fileattrtool` | 45 MB | 历史中存有 38 MB + 8.5 MB 的 EXE |
+
+EXE 已通过各仓库的 `.gitignore` 排除，**不会再继续增长**。若要清除历史中的大二进制，
+需用 `git filter-repo --strip-blobs-bigger-than 20MB` 重写历史（会改变所有 commit hash，
+已推送远端的话需要 force push），请自行评估后执行。
+
+## 大文件位置
+
+| 文件 | 大小 | 说明 |
+|---|---|---|
+| `game/miniblink132_251212.7z` | 64.7 MB | MiniBlink 内核**原始发行包**（唯一出处，请勿删除） |
+| `cpp-env-check/vendor/mb132_x64.dll` | 65.8 MB | 从上面解压得到，供构建脚本使用 |
+| `game/小游戏合集/小游戏合集.exe` | 68.4 MB | 单文件交付物（内核 + 29 款游戏已内嵌） |
