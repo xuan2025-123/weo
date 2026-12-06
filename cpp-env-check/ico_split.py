@@ -84,7 +84,10 @@ def png_to_dib(png_bytes):
 
     mask_stride = ((w + 31) // 32) * 4
     mask = b''
-    for y in range(h - 1, -1, -1):
+    # 与 pixels 保持同样的 top-down 顺序（biHeight 为负时，XOR 与 AND 掩码
+    # 都按自上而下排列）。此前 mask 用自下而上、pixels 用自上而下，
+    # 两者方向相反会导致整张图标上下颠倒。
+    for y in range(h):
         row = rgba[y * stride:(y + 1) * stride]
         bits = bytearray(mask_stride)
         for x in range(w):
@@ -92,7 +95,9 @@ def png_to_dib(png_bytes):
                 bits[x // 8] |= 0x80 >> (x % 8)
         mask += bytes(bits)
 
-    hdr = struct.pack('<IiiHHIIiiII', 40, w, h * 2, 1, 32, 0,
+    # biHeight 取负值 = top-down（自上而下存储），与 ICO 文件格式一致。
+    # 若用正值(bottom-up)却直接写入 PNG 的自上而下像素，图标会上下颠倒。
+    hdr = struct.pack('<IiiHHIIiiII', 40, w, -h * 2, 1, 32, 0,
                       len(pixels) + len(mask), 0, 0, 0, 0)
     return hdr + pixels + mask
 
