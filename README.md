@@ -15,6 +15,9 @@ weo/
 ├── FileAttrTool_v2_cpp/    文件属性工具 v2.0 C++ 版：源码 + 编译产物
 │   ├── FileAttrTool_v2.cpp
 │   └── FileAttrTool_v2_cpp.exe
+├── 右键菜单管理_cpp/        右键菜单管理工具 C++ 版：源码 + 编译产物
+│   ├── 右键菜单管理.cpp
+│   └── 右键菜单管理_cpp.exe
 ├── _repos/                 各项目的独立 git 仓库（不重复跟踪）
 │   ├── autopacker/           AutoPacker 源码
 │   ├── calculator/           计算器
@@ -41,7 +44,8 @@ weo/
 | `FileAttrTool_cpp/FileAttrTool_cpp.exe` | 文件属性设置工具（C++ 重写版） | 1.10 MB |
 | `FileAttrTool_v2_cpp/FileAttrTool_v2_cpp.exe` | 文件属性工具 v2.0（C++ 重写版） | 1.11 MB |
 | `AutoPacker.exe` | 自动打包工具 | 10.0 MB |
-| `右键菜单管理.exe` | 右键菜单管理 | 13.3 MB |
+| `右键菜单管理.exe` | 右键菜单管理（Python 版） | 13.6 MB |
+| `右键菜单管理_cpp/右键菜单管理_cpp.exe` | 右键菜单管理（C++ 重写版） | 1.6 MB |
 | `开机自启动管理器.exe` | 开机自启动项管理器 | 63.2 MB |
 | `game/小游戏合集/小游戏合集.exe` | 单文件网页小游戏合集（29 款） | 68.4 MB |
 
@@ -58,6 +62,9 @@ bash cpp-env-check/build_minigame.sh
 
 # 图标注入与重编译：产物落回各自产品目录
 bash cpp-env-check/build_icons.sh
+
+# 右键菜单管理工具（C++ 版）
+bash cpp-env-check/build_contextmenu.sh
 ```
 
 > ⚠️ WinLibs 的链接器无法处理含中文的路径，因此构建脚本会先在 `C:/tmp/mg_build`
