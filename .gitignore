@@ -1,19 +1,27 @@
-# 解包/分析临时文件
-_extract/
-*_extracted/
-pyinstxtractor.py
+# ---- 子项目（各自是独立 git 仓库，不在根仓库重复跟踪）----
+_repos/
+game/
+极域/
 
-# 工作区本地数据
+# ---- 工具数据 ----
 .workbuddy/
 
-# 常见临时与敏感文件
+# ---- 编译中间产物与构建输出 ----
+cpp-env-check/*.res.o
+cpp-env-check/*.res
+cpp-env-check/vendor/
+cpp-env-check/build/
+
+# ---- 交付用可执行文件（由 cpp-env-check/ 构建脚本生成）----
+*.exe
+
+# ---- 临时文件 ----
+_*/
 *.tmp
 *.log
-*.swp
-.DS_Store
-Thumbs.db
+*.bak
+
+# ---- 敏感文件 ----
 .env
-.env.*
 *.pem
 *.key
-id_rsa*

@@ -1,0 +1,4 @@
+#include <windows.h>
+
+// Win10 / Win11 兼容性 manifest
+1 24 "GameSuiteHost.manifest"
