@@ -16,7 +16,7 @@ OUT="$ROOT/game/小游戏合集"
 WINLIB="C:/Users/XUAN/DevTools/winlibs-gcc16/mingw64/bin"
 RESTAGE="C:/Users/XUAN/AppData/Local/Temp/restage"
 KERNEL="$CPP/vendor/mb132_x64.dll"
-ICONS="$CPP/icons"
+ICONS="$ROOT/game/小游戏合集"
 PY="$(command -v python)"
 BUILD="C:/tmp/mg_build"
 

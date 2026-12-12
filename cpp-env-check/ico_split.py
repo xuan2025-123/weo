@@ -84,10 +84,7 @@ def png_to_dib(png_bytes):
 
     mask_stride = ((w + 31) // 32) * 4
     mask = b''
-    # 与 pixels 保持同样的 top-down 顺序（biHeight 为负时，XOR 与 AND 掩码
-    # 都按自上而下排列）。此前 mask 用自下而上、pixels 用自上而下，
-    # 两者方向相反会导致整张图标上下颠倒。
-    for y in range(h):
+    for y in range(h - 1, -1, -1):
         row = rgba[y * stride:(y + 1) * stride]
         bits = bytearray(mask_stride)
         for x in range(w):
@@ -95,9 +92,11 @@ def png_to_dib(png_bytes):
                 bits[x // 8] |= 0x80 >> (x % 8)
         mask += bytes(bits)
 
-    # biHeight 取负值 = top-down（自上而下存储），与 ICO 文件格式一致。
-    # 若用正值(bottom-up)却直接写入 PNG 的自上而下像素，图标会上下颠倒。
-    hdr = struct.pack('<IiiHHIIiiII', 40, w, -h * 2, 1, 32, 0,
+    # ICO/RT_ICON 的 DIB 必须是 bottom-up：biHeight = 2*h（正值），
+    # XOR 像素和 AND 掩码都按自下而上顺序存放。
+    # 负高度虽能让部分查看器显示，但 Windows 图标加载器会拒绝：
+    # LoadIcon / CreateIconFromResourceEx 返回 NULL，标题栏退回系统默认图标。
+    hdr = struct.pack('<IiiHHIIiiII', 40, w, h * 2, 1, 32, 0,
                       len(pixels) + len(mask), 0, 0, 0, 0)
     return hdr + pixels + mask
 

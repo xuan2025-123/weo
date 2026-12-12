@@ -18,21 +18,24 @@ export PATH="$WINLIB:$PATH"
 GXX="$WINLIB/g++.exe"
 WINDRES="$WINLIB/windres.exe"
 
-echo "==> 1/3 准备 ASCII 构建目录"
+echo "==> 1/4 准备 ASCII 构建目录"
 rm -rf "$BUILD"
 mkdir -p "$BUILD"
 cp "$PROD/右键菜单管理.cpp" "$BUILD/app.cpp"
 cp "$CPP/appicon.h" "$BUILD/appicon.h"
 
-echo "==> 2/3 拆分图标并编译资源"
-"$PY" "$CPP/ico_split.py" "$CPP/icons/contextmenu.ico" "$BUILD/cm" cm
+echo "==> 2/4 从提供的 PNG 生成多尺寸 ICO"
+"$PY" "$CPP/ico_contextmenu.py" "$PROD/contextmenu.ico" "$CPP/icons/contextmenu_source.png"
+
+echo "==> 3/4 拆分图标并编译资源"
+"$PY" "$CPP/ico_split.py" "$PROD/contextmenu.ico" "$BUILD/cm" cm
 {
   echo '#include <windows.h>'
   cat "$BUILD/cm/cm.rc"
 } > "$BUILD/app.rc"
 "$WINDRES" -O coff -i "$BUILD/app.rc" -o "$BUILD/app.res.o"
 
-echo "==> 3/3 编译主程序"
+echo "==> 4/4 编译主程序"
 "$GXX" -std=c++17 -O2 -municode -mwindows -static \
     -o "$BUILD/ContextMenuMgr.exe" \
     "$BUILD/app.cpp" "$BUILD/app.res.o" \

@@ -7,28 +7,58 @@
 
 ```
 weo/
-├── cpp-env-check/          C++ 共享构建环境与工具链（根仓库跟踪）
-├── FileAttrTool_cpp/       文件属性设置工具 C++ 版：源码 + 编译产物
+├── calculator/             轻量计算器（Python 打包）
+│   ├── calculator.exe
+│   └── calculator.ico
+├── FileAttrTool/           文件属性设置工具（Python 版）
+│   ├── FileAttrTool.exe
+│   └── fileattr_v1.ico
+├── FileAttrTool_v2/        文件属性工具 v2.0（Python + PySide6）
+│   ├── FileAttrTool_v2.exe
+│   └── fileattr_v2.ico
+├── FileAttrTool_cpp/       文件属性设置工具（C++ 重写版）
 │   ├── FileAttrTool_v1.cpp
 │   ├── FileAttrTool_v1.manifest
-│   └── FileAttrTool_cpp.exe
-├── FileAttrTool_v2_cpp/    文件属性工具 v2.0 C++ 版：源码 + 编译产物
+│   ├── FileAttrTool_cpp.exe
+│   └── fileattr_v1.ico
+├── FileAttrTool_v2_cpp/    文件属性工具 v2.0（C++ 重写版）
 │   ├── FileAttrTool_v2.cpp
-│   └── FileAttrTool_v2_cpp.exe
-├── 右键菜单管理_cpp/        右键菜单管理工具 C++ 版：源码 + 编译产物
+│   ├── FileAttrTool_v2_cpp.exe
+│   └── fileattr_v2.ico
+├── 右键菜单管理/            右键菜单管理（Python 版 + 图标启动壳）
+│   ├── 右键菜单管理.exe
+│   └── contextmenu.ico
+├── 右键菜单管理_cpp/        右键菜单管理（C++ 重写版）
 │   ├── 右键菜单管理.cpp
-│   └── 右键菜单管理_cpp.exe
-├── _repos/                 各项目的独立 git 仓库（不重复跟踪）
-│   ├── autopacker/           AutoPacker 源码
-│   ├── calculator/           计算器
-│   ├── fileattrtool/         文件属性设置工具（Python 版）
-│   └── system-tools-manager/ 右键菜单管理 / 开机自启动管理器
+│   ├── appicon.h
+│   ├── 右键菜单管理_cpp.exe
+│   └── contextmenu.ico
+├── AutoPacker/             自动打包工具
+│   └── AutoPacker.exe
+├── 开机自启动管理器/         开机自启动项管理器
+│   └── 开机自启动管理器.exe
+├── 闹钟与生辰钟/            闹钟与生辰钟桌面程序 + 单文件网页版
+│   ├── 闹钟_v2.exe   闹钟_v2_网页版.html
+│   └── 生辰钟.exe   生辰钟_网页版.html
 ├── game/                   网页小游戏合集（独立 git 仓库）
 │   ├── 离线版/                网页源（29 款游戏 + 资源）
-│   └── 小游戏合集/            桌面版外壳源码 + 单文件 EXE
+│   └── 小游戏合集/            桌面版外壳源码 + 单文件 EXE + games.ico
 ├── 极域/                    极域电子教室管理脚本（独立 git 仓库）
-└── *.exe                   无源码工具的交付产物（构建生成，不入库）
+│   └── 极域管理工具.cmd
+├── cpp-env-check/          跨产品共享的构建环境与工具链（根仓库跟踪）
+├── _repos/                 各项目的独立 git 仓库（历史归档）
+└── _backup/                备份目录
 ```
+
+> **布局约定**：一个软件一个目录，**源码、图标、编译产物同处一目录**。
+> 改完源码直接跑构建脚本，产物就落在源码旁边；图标源文件也随产品存放，
+> 便于单独替换某个产品的图标而不影响其他产品。
+>
+> `cpp-env-check/` 只保留跨产品共享的部分：跨项目头文件（`appicon.h`/`mb.h`/
+> `ResMap.h`）、图标工具链、构建脚本、以及一次性测试脚本。
+>
+> `_repos/` 与 `_backup/` 是**归档**，保留各自的 git 历史与原始快照；
+> 日常使用请以顶层产品目录为准。
 
 > **布局约定**：每个「源码 → 编译产物」的产品放在同一目录内，改完源码直接在该目录
 > 运行构建脚本，产物即落在源码旁边。`cpp-env-check/` 只保留跨项目共享的部分
@@ -38,16 +68,18 @@ weo/
 
 | 文件 | 说明 | 大小 |
 |---|---|---|
-| `calculator.exe` | 轻量计算器 | 0.61 MB |
-| `FileAttrTool.exe` | 文件属性设置工具（Python 版） | 8.41 MB |
-| `FileAttrTool_v2.exe` | 文件属性工具 v2.0（Python + PySide6） | 36.98 MB |
+| `calculator/calculator.exe` | 轻量计算器 | 0.61 MB |
+| `FileAttrTool/FileAttrTool.exe` | 文件属性设置工具（Python 版） | 8.41 MB |
+| `FileAttrTool_v2/FileAttrTool_v2.exe` | 文件属性工具 v2.0（Python + PySide6） | 36.98 MB |
 | `FileAttrTool_cpp/FileAttrTool_cpp.exe` | 文件属性设置工具（C++ 重写版） | 1.10 MB |
 | `FileAttrTool_v2_cpp/FileAttrTool_v2_cpp.exe` | 文件属性工具 v2.0（C++ 重写版） | 1.11 MB |
-| `AutoPacker.exe` | 自动打包工具 | 10.0 MB |
-| `右键菜单管理.exe` | 右键菜单管理（Python 版） | 13.6 MB |
+| `AutoPacker/AutoPacker.exe` | 自动打包工具 | 10.0 MB |
+| `右键菜单管理/右键菜单管理.exe` | 右键菜单管理（Python 版，单文件图标启动壳） | 14.7 MB |
 | `右键菜单管理_cpp/右键菜单管理_cpp.exe` | 右键菜单管理（C++ 重写版） | 1.6 MB |
-| `开机自启动管理器.exe` | 开机自启动项管理器 | 63.2 MB |
+| `开机自启动管理器/开机自启动管理器.exe` | 开机自启动项管理器 | 63.2 MB |
 | `game/小游戏合集/小游戏合集.exe` | 单文件网页小游戏合集（29 款） | 68.4 MB |
+| `闹钟与生辰钟/闹钟_v2.exe` | 闹钟桌面程序 | 10.1 MB |
+| `闹钟与生辰钟/生辰钟.exe` | 生辰钟桌面程序 | 10.1 MB |
 
 ## cpp-env-check — 共享构建环境
 
@@ -57,15 +89,34 @@ MinGW-w64 GCC 16.1.0 工具链 + 跨项目共享的头文件、图标工具与�
 
 ```bash
 # 小游戏合集（单文件，资源与 MiniBlink 内核一并内嵌）
-# 源码在 game/小游戏合集/，产物落在同一目录
+#   源码 game/小游戏合集/  ->  产物 game/小游戏合集/小游戏合集.exe
 bash cpp-env-check/build_minigame.sh
 
-# 图标注入与重编译：产物落回各自产品目录
+# 图标注入与重编译（calculator + 两个 FileAttrTool C++ 版）
+#   产物落回各自产品目录
 bash cpp-env-check/build_icons.sh
 
 # 右键菜单管理工具（C++ 版）
+#   源码 右键菜单管理_cpp/  ->  产物 右键菜单管理_cpp/右键菜单管理_cpp.exe
 bash cpp-env-check/build_contextmenu.sh
+
+# 右键菜单管理工具（Python 版单文件启动壳，内嵌原程序 + 新标题栏图标）
+#   产物 右键菜单管理/右键菜单管理.exe
+bash cpp-env-check/build_contextmenu_py_launcher.sh
 ```
+
+**图标源文件随产品存放**，构建脚本直接引用产品目录里的 `.ico`：
+
+| 图标 | 所在目录 |
+|---|---|
+| `calculator.ico` | `calculator/` |
+| `fileattr_v1.ico` | `FileAttrTool/`、`FileAttrTool_cpp/` |
+| `fileattr_v2.ico` | `FileAttrTool_v2/`、`FileAttrTool_v2_cpp/` |
+| `contextmenu.ico` | `右键菜单管理/`、`右键菜单管理_cpp/` |
+| `games.ico` | `game/小游戏合集/` |
+
+`cpp-env-check/icons/` 只保留**绘图源图**（`contextmenu_source.png`），供
+`ico_contextmenu.py` 重新生成多尺寸 ICO 用。
 
 > ⚠️ WinLibs 的链接器无法处理含中文的路径，因此构建脚本会先在 `C:/tmp/mg_build`
 > 等 ASCII 目录编译，再复制回目标目录。
@@ -120,7 +171,9 @@ C++ 重写版不存在此限制，已完整实现标题栏图标。
 | 文件 | 作用 |
 |---|---|
 | `ico_draw.py` | 纯 Python 绘图库（PNG 编码 + ICO 封装，无第三方依赖） |
-| `ico_gen.py` | 生成 4 个程序图标到 `icons/`（7 尺寸：16~256） |
+| `ico_gen.py` | 生成 4 个程序图标（7 尺寸：16~256） |
+| `ico_contextmenu.py` | 由 `icons/contextmenu_source.png` 生成右键菜单图标（面积采样缩放） |
+| `ctxmenu_launcher.cpp` | Python 版单文件启动壳：内嵌原 EXE + 图标，向 Tk 窗口发 `WM_SETICON` |
 | `ico_split.py` | 把多尺寸 ICO 拆成标准 `RT_ICON` / `RT_GROUP_ICON` 资源 |
 | `appicon.h` | 运行时从资源还原多尺寸图标（供 C++ 程序 `WM_SETICON` 使用） |
 | `pe_replace_icon.py` | 给**无源码**的 EXE 注入图标（替换 PE 资源段） |

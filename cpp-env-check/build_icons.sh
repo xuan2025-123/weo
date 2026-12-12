@@ -12,7 +12,11 @@ ROOT="C:/Users/XUAN/Documents/weo"
 P1="$ROOT/FileAttrTool_cpp"
 P2="$ROOT/FileAttrTool_v2_cpp"
 WINLIB="C:/Users/XUAN/DevTools/winlibs-gcc16/mingw64/bin"
-ICO="C:/Users/XUAN/Documents/weo/cpp-env-check/icons"
+# 图标源文件随产品同目录存放
+ICO_V1="C:/Users/XUAN/Documents/weo/FileAttrTool_cpp"
+ICO_V2="C:/Users/XUAN/Documents/weo/FileAttrTool_v2_cpp"
+ICO_CALC="C:/Users/XUAN/Documents/weo/calculator"
+ICO_GAMES="C:/Users/XUAN/Documents/weo/game/小游戏合集"
 BUILD="C:/tmp/ico_build"
 PY="C:/Users/XUAN/AppData/Local/binaries/python/versions/3.13.12/python.exe"
 [ -x "$PY" ] || PY="$(command -v python)"
@@ -25,10 +29,10 @@ rm -rf "$BUILD"; mkdir -p "$BUILD"
 
 # 拆分图标 -> RCDATA + .rc 片段
 echo "==> 拆分图标为 RCDATA"
-"$PY" "$CPP/ico_split.py" "$ICO/fileattr_v1.ico" "$BUILD/v1" v1
-"$PY" "$CPP/ico_split.py" "$ICO/fileattr_v2.ico" "$BUILD/v2" v2
-"$PY" "$CPP/ico_split.py" "$ICO/calculator.ico" "$BUILD/calc" calc
-"$PY" "$CPP/ico_split.py" "$ICO/games.ico" "$BUILD/games" games
+"$PY" "$CPP/ico_split.py" "$ICO_V1/fileattr_v1.ico" "$BUILD/v1" v1
+"$PY" "$CPP/ico_split.py" "$ICO_V2/fileattr_v2.ico" "$BUILD/v2" v2
+"$PY" "$CPP/ico_split.py" "$ICO_CALC/calculator.ico" "$BUILD/calc" calc
+"$PY" "$CPP/ico_split.py" "$ICO_GAMES/games.ico" "$BUILD/games" games
 
 # ---- FileAttrTool v1 -> FileAttrTool_cpp.exe ----
 echo "==> 构建 FileAttrTool_cpp.exe"
@@ -52,10 +56,10 @@ cat "$BUILD/v2/v2.rc" > "$BUILD/v2_full.rc"
 # ---- calculator（无源码）：PE 资源注入 ----
 echo "==> 注入 calculator.exe 图标"
 "$PY" "$CPP/pe_inject_icon.py" \
-    "C:/Users/XUAN/Documents/weo/calculator.exe" \
-    "$ICO/calculator.ico" \
+    "C:/Users/XUAN/Documents/weo/calculator/calculator.exe" \
+    "$ICO_CALC/calculator.ico" \
     "C:/tmp/ico_build/calculator.exe" 1
-cp -f "C:/tmp/ico_build/calculator.exe" "C:/Users/XUAN/Documents/weo/calculator.exe"
+cp -f "C:/tmp/ico_build/calculator.exe" "C:/Users/XUAN/Documents/weo/calculator/calculator.exe"
 
 # ---- 产物落回各自产品目录（与源码同目录）----
 cp -f "$BUILD/FileAttrTool_cpp.exe"    "$P1/FileAttrTool_cpp.exe"
