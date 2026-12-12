@@ -33,8 +33,16 @@ weo/
 │   ├── appicon.h
 │   ├── 右键菜单管理_cpp.exe
 │   └── contextmenu.ico
-├── AutoPacker/             自动打包工具
-│   └── AutoPacker.exe
+├── AutoPacker/             自动打包工具（Python 版 + 新图标）
+│   ├── AutoPacker.exe
+│   ├── autopacker.ico
+│   └── autopacker_preview.png
+├── AutoPacker_cpp/         自动打包工具（C++ 重写版）
+│   ├── AutoPacker_cpp.cpp
+│   ├── AutoPacker.manifest
+│   ├── autopacker.ico
+│   ├── build_autopacker.sh
+│   └── AutoPacker_cpp.exe
 ├── 开机自启动管理器/         开机自启动项管理器
 │   └── 开机自启动管理器.exe
 ├── 闹钟与生辰钟/            闹钟与生辰钟桌面程序 + 单文件网页版
@@ -45,6 +53,7 @@ weo/
 │   └── 小游戏合集/            桌面版外壳源码 + 单文件 EXE + games.ico
 ├── 极域/                    极域电子教室管理脚本（独立 git 仓库）
 │   └── 极域管理工具.cmd
+├── TaskbarIconHider.exe    任务栏图标收纳工具（单文件，已注入图标）
 ├── cpp-env-check/          跨产品共享的构建环境与工具链（根仓库跟踪）
 ├── _repos/                 各项目的独立 git 仓库（历史归档）
 └── _backup/                备份目录
@@ -73,13 +82,15 @@ weo/
 | `FileAttrTool_v2/FileAttrTool_v2.exe` | 文件属性工具 v2.0（Python + PySide6） | 36.98 MB |
 | `FileAttrTool_cpp/FileAttrTool_cpp.exe` | 文件属性设置工具（C++ 重写版） | 1.10 MB |
 | `FileAttrTool_v2_cpp/FileAttrTool_v2_cpp.exe` | 文件属性工具 v2.0（C++ 重写版） | 1.11 MB |
-| `AutoPacker/AutoPacker.exe` | 自动打包工具 | 10.0 MB |
+| `AutoPacker/AutoPacker.exe` | 自动打包工具（Python 版，已换装新图标） | 10.3 MB |
+| `AutoPacker_cpp/AutoPacker_cpp.exe` | 自动打包工具（C++ 重写版，零外部依赖内置 DEFLATE） | 1.67 MB |
 | `右键菜单管理/右键菜单管理.exe` | 右键菜单管理（Python 版，单文件图标启动壳） | 14.7 MB |
 | `右键菜单管理_cpp/右键菜单管理_cpp.exe` | 右键菜单管理（C++ 重写版） | 1.6 MB |
 | `开机自启动管理器/开机自启动管理器.exe` | 开机自启动项管理器 | 63.2 MB |
 | `game/小游戏合集/小游戏合集.exe` | 单文件网页小游戏合集（29 款） | 68.4 MB |
 | `闹钟与生辰钟/闹钟_v2.exe` | 闹钟桌面程序 | 10.1 MB |
 | `闹钟与生辰钟/生辰钟.exe` | 生辰钟桌面程序 | 10.1 MB |
+| `TaskbarIconHider.exe` | 任务栏图标收纳工具（已注入新图标） | 0.39 MB |
 
 ## cpp-env-check — 共享构建环境
 
@@ -103,6 +114,17 @@ bash cpp-env-check/build_contextmenu.sh
 # 右键菜单管理工具（Python 版单文件启动壳，内嵌原程序 + 新标题栏图标）
 #   产物 右键菜单管理/右键菜单管理.exe
 bash cpp-env-check/build_contextmenu_py_launcher.sh
+
+# 自动打包工具（C++ 版）
+#   源码 AutoPacker_cpp/  ->  产物 AutoPacker_cpp/AutoPacker_cpp.exe
+bash AutoPacker_cpp/build_autopacker.sh
+
+# 自动打包工具（Python 版图标启动壳：修复 tkinter 标题栏默认图标）
+#   产物 AutoPacker/AutoPacker.exe，原程序备份 cpp-env-check/vendor/AutoPacker_python_icon.exe
+bash cpp-env-check/build_autopacker_py_launcher.sh
+
+# 无界面自测（ZIP / 配置 / 注册表 / 调度器 / 日历）
+AutoPacker_cpp/AutoPacker_cpp.exe --selftest
 ```
 
 **图标源文件随产品存放**，构建脚本直接引用产品目录里的 `.ico`：
@@ -113,6 +135,7 @@ bash cpp-env-check/build_contextmenu_py_launcher.sh
 | `fileattr_v1.ico` | `FileAttrTool/`、`FileAttrTool_cpp/` |
 | `fileattr_v2.ico` | `FileAttrTool_v2/`、`FileAttrTool_v2_cpp/` |
 | `contextmenu.ico` | `右键菜单管理/`、`右键菜单管理_cpp/` |
+| `autopacker.ico` | `AutoPacker/`、`AutoPacker_cpp/` |
 | `games.ico` | `game/小游戏合集/` |
 
 `cpp-env-check/icons/` 只保留**绘图源图**（`contextmenu_source.png`），供
@@ -153,6 +176,7 @@ bash cpp-env-check/build_contextmenu_py_launcher.sh
 |---|---|---|
 | C++ 原生版（`FileAttrTool_cpp` 等） | ✓ | ✓ 显式 `LoadIconW` + `WM_SETICON` |
 | Python 版（tkinter / PySide6） | ✓ | ✗ tkinter 用系统默认应用图标 |
+| Python 版 + 图标启动壳（`右键菜单管理`、`AutoPacker`） | ✓ | ✓ 壳向 Tk 窗口发 `WM_SETICON` |
 
 tkinter 的 toplevel 窗口在 Windows 上由 Tk 自己注册窗口类并使用
 `IDI_APPLICATION`，**不读取 EXE 资源里的图标**，因此注入 EXE 图标
@@ -172,6 +196,9 @@ C++ 重写版不存在此限制，已完整实现标题栏图标。
 |---|---|
 | `ico_draw.py` | 纯 Python 绘图库（PNG 编码 + ICO 封装，无第三方依赖） |
 | `ico_gen.py` | 生成 4 个程序图标（7 尺寸：16~256） |
+| `ico_autopacker.py` | 生成 AutoPacker 图标（ZIP 文档 + 拉链 + 时钟，7 尺寸） |
+| `ico_taskbariconhider.py` | 生成任务栏图标收纳工具图标（窗口 + 任务栏 + 隐藏斜线，7 尺寸） |
+| `taskbariconhider_icon_pack.py` | 给无源码的 TaskbarIconHider.exe 注入图标并修复窗口/托盘图标加载 |
 | `ico_contextmenu.py` | 由 `icons/contextmenu_source.png` 生成右键菜单图标（面积采样缩放） |
 | `ctxmenu_launcher.cpp` | Python 版单文件启动壳：内嵌原 EXE + 图标，向 Tk 窗口发 `WM_SETICON` |
 | `ico_split.py` | 把多尺寸 ICO 拆成标准 `RT_ICON` / `RT_GROUP_ICON` 资源 |
@@ -193,7 +220,7 @@ C++ 重写版不存在此限制，已完整实现标题栏图标。
 
 各项目详情见其独立仓库内的 `README.md`：
 
-- [_repos/autopacker](_repos/autopacker) —— 自动打包工具（PyInstaller）
+- [_repos/autopacker](_repos/autopacker) —— 自动打包工具（PyInstaller 原版；C++ 重写版见 `AutoPacker_cpp/`）
 - [_repos/calculator](_repos/calculator) —— 轻量计算器
 - [_repos/fileattrtool](_repos/fileattrtool) —— 文件属性设置工具（Python）
 - [_repos/system-tools-manager](_repos/system-tools-manager) —— 右键菜单 / 开机自启动管理
