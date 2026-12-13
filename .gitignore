@@ -24,6 +24,12 @@ _*/
 # ---- 运行时生成的用户数据 ----
 alarm_tasks.json
 
+# ---- PyInstaller 构建产物与 Python 缓存 ----
+build/
+dist/
+__pycache__/
+*.pyc
+
 # ---- 敏感文件 ----
 .env
 *.pem
