@@ -9,7 +9,7 @@
 // AutoPacker — C++ 原生 Win32 重写版
 //
 // 对应 Python 版（tkinter + zipfile + winreg）的功能：
-//   · 选择源文件夹 / ZIP 保存目录
+//   · 选择源文件夹或单个文件 / ZIP 保存目录
 //   · 定时触发（年/月/日/时/分/秒，可每天重复）
 //   · 倒计时触发（时/分/秒）
 //   · 开机自启动（HKCU\Software\Microsoft\Windows\CurrentVersion\Run）
@@ -27,6 +27,7 @@
 #include <shlwapi.h>
 #include <objbase.h>
 #include "appicon.h"
+#include "Locales.h"
 
 #include <algorithm>
 #include <atomic>
@@ -43,9 +44,142 @@
 
 // ---------------------------------------------------------------- 常量
 static const wchar_t* APP_NAME    = L"AutoPacker";
-static const wchar_t* APP_DISPLAY = L"AutoPacker 自动打包工具";
 static const wchar_t* CLASS_NAME  = L"AutoPackerCppClass";
 static const wchar_t* REG_RUN     = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+static const wchar_t* REG_LANG    = L"Software\\Xuanhhx\\AutoPacker";
+
+// ---------------------------------------------------------------- 多语言状态
+static int g_langIdx = 0;                       // 当前语言索引
+static const LocaleInfo* L = &g_locales[0];     // 当前语言表项
+#define TR(key) (L->key)                        // 翻译宏
+#define ATR(key) (g_about[g_langIdx].key)       // 关于对话框字段
+static std::wstring appTitle() { return std::wstring(TR(title)); }
+
+// 精确匹配 BCP 47 标签（大小写不敏感）
+static int findLocaleByTag(const std::wstring& tag)
+{
+    for (int i = 0; i < g_localeCount; ++i)
+        if (_wcsicmp(g_locales[i].tag, tag.c_str()) == 0) return i;
+    return -1;
+}
+// 按主语言回退匹配（如 es-MX -> es-419、zh-Hant -> zh-TW、pt-BR -> pt-BR）
+static int matchLocaleFallback(const std::wstring& in)
+{
+    std::wstring tag = in;
+    std::replace(tag.begin(), tag.end(), L'_', L'-');
+    int exact = findLocaleByTag(tag);
+    if (exact >= 0) return exact;
+    std::wstring base = tag.substr(0, tag.find(L'-'));
+    for (int i = 0; i < g_localeCount; ++i) {
+        std::wstring lb = g_locales[i].tag;
+        lb = lb.substr(0, lb.find(L'-'));
+        if (_wcsicmp(lb.c_str(), base.c_str()) != 0) continue;
+        // 中文：繁体特征
+        if (_wcsicmp(base.c_str(), L"zh") == 0) {
+            if (tag.find(L"Hant") != std::wstring::npos || tag.find(L"TW") != std::wstring::npos ||
+                tag.find(L"HK") != std::wstring::npos || tag.find(L"MO") != std::wstring::npos)
+                return findLocaleByTag(L"zh-TW");
+            return findLocaleByTag(L"zh-CN");
+        }
+        // 西班牙语：除欧洲外一律拉美
+        if (_wcsicmp(base.c_str(), L"es") == 0) {
+            return (tag.find(L"ES") != std::wstring::npos) ? findLocaleByTag(L"es-ES") : findLocaleByTag(L"es-419");
+        }
+        // 葡萄牙语
+        if (_wcsicmp(base.c_str(), L"pt") == 0) {
+            return (tag.find(L"BR") != std::wstring::npos) ? findLocaleByTag(L"pt-BR") : findLocaleByTag(L"pt-PT");
+        }
+        // 法语
+        if (_wcsicmp(base.c_str(), L"fr") == 0) {
+            return (tag.find(L"CA") != std::wstring::npos) ? findLocaleByTag(L"fr-CA") : findLocaleByTag(L"fr-FR");
+        }
+        // 德语
+        if (_wcsicmp(base.c_str(), L"de") == 0) {
+            return (tag.find(L"CH") != std::wstring::npos) ? findLocaleByTag(L"de-CH") : findLocaleByTag(L"de-DE");
+        }
+        // 荷兰语
+        if (_wcsicmp(base.c_str(), L"nl") == 0) {
+            return (tag.find(L"BE") != std::wstring::npos) ? findLocaleByTag(L"nl-BE") : findLocaleByTag(L"nl-NL");
+        }
+        // 英语
+        if (_wcsicmp(base.c_str(), L"en") == 0) {
+            return (tag.find(L"GB") != std::wstring::npos) ? findLocaleByTag(L"en-GB") : findLocaleByTag(L"en-US");
+        }
+        return i;   // 其余语言主标签唯一，直接返回首个匹配
+    }
+    return -1;
+}
+// 读取注册表语言偏好
+static std::wstring loadLangPref()
+{
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, REG_LANG, 0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS) return L"";
+    wchar_t buf[128]{}; DWORD sz = sizeof(buf); DWORD type = 0;
+    LONG r = RegQueryValueExW(key, L"Language", nullptr, &type, (BYTE*)buf, &sz);
+    RegCloseKey(key);
+    return (r == ERROR_SUCCESS) ? std::wstring(buf) : L"";
+}
+static void saveLangPref(const std::wstring& tag)
+{
+    HKEY key = nullptr;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, REG_LANG, 0, nullptr, 0, KEY_SET_VALUE,
+                        nullptr, &key, nullptr) != ERROR_SUCCESS) return;
+    RegSetValueExW(key, L"Language", 0, REG_SZ, (const BYTE*)tag.c_str(),
+                   (DWORD)((tag.size() + 1) * sizeof(wchar_t)));
+    RegCloseKey(key);
+}
+// 检测系统首选 UI 语言
+static int detectSystemLocale()
+{
+    using PFN = BOOL (WINAPI *)(DWORD, PULONG, LPWSTR, PULONG);
+    HMODULE k = GetModuleHandleW(L"kernel32.dll");
+    if (!k) return 0;
+    PFN fn = (PFN)GetProcAddress(k, "GetSystemPreferredUILanguages");
+    if (!fn) return 0;
+    ULONG cnt = 0, sz = 0;
+    fn(MUI_LANGUAGE_NAME, &cnt, nullptr, &sz);   // 第一次仅取所需缓冲区大小
+    if (!cnt || !sz || sz > 4096) return 0;
+    std::vector<wchar_t> buf(sz);
+    if (!fn(MUI_LANGUAGE_NAME, &cnt, buf.data(), &sz)) return 0;
+    std::wstring list(buf.data(), sz);
+    size_t pos = 0;
+    while (pos < list.size()) {
+        std::wstring one = list.substr(pos);
+        one = one.substr(0, one.find(L'\0'));
+        if (!one.empty()) {
+            int idx = matchLocaleFallback(one);
+            if (idx >= 0) return idx;
+        }
+        size_t nul = list.find(L'\0', pos);
+        if (nul == std::wstring::npos) break;
+        pos = nul + 1;
+    }
+    return 0;
+}
+// 应用语言（含系统菜单中的语言菜单）
+#define ID_LANG_BASE    4000
+#define ID_LANG_MENU    3900
+#define ID_ABOUT        3901
+static void setLanguage(int idx);   // 前置声明
+static void initLanguage(const std::wstring& args)
+{
+    int idx = -1;
+    size_t p = args.find(L"--lang=");
+    if (p != std::wstring::npos) {
+        std::wstring tag = args.substr(p + 7);
+        tag = tag.substr(0, tag.find_first_of(L" \t"));
+        idx = findLocaleByTag(tag);
+        if (idx < 0) idx = matchLocaleFallback(tag);
+    }
+    if (idx < 0) {
+        std::wstring pref = loadLangPref();
+        if (!pref.empty()) idx = matchLocaleFallback(pref);
+    }
+    if (idx < 0) idx = detectSystemLocale();
+    if (idx < 0) idx = 0;
+    g_langIdx = idx;
+    L = &g_locales[idx];
+}
 
 // ---------------------------------------------------------------- 控件 ID
 #define IDC_EDT_SRC        1001
@@ -89,7 +223,10 @@ static const wchar_t* REG_RUN     = L"Software\\Microsoft\\Windows\\CurrentVersi
 #define WM_APP_LOG          (WM_APP + 1)
 #define WM_APP_TRIGGER      (WM_APP + 2)
 #define WM_APP_DONE         (WM_APP + 3)
+#define IDC_SPIN_UP_BASE    1060   // 自定义 spin 上下按钮：1060+2*i 上, 1061+2*i 下
 #define IDT_REFRESH         2001
+#define ID_PICK_FILE        2101   // 源浏览菜单：选择文件
+#define ID_PICK_FOLDER      2102   // 源浏览菜单：选择文件夹
 
 // ---------------------------------------------------------------- 通用工具
 static std::string wideToUtf8(const std::wstring& w)
@@ -119,6 +256,11 @@ static bool isDirExists(const std::wstring& p)
 {
     DWORD a = GetFileAttributesW(p.c_str());
     return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY);
+}
+static bool isFileExists(const std::wstring& p)
+{
+    DWORD a = GetFileAttributesW(p.c_str());
+    return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
 }
 static std::wstring fullPath(const std::wstring& p)
 {
@@ -424,7 +566,7 @@ static bool setAutostart(bool enable, std::wstring* err = nullptr)
     HKEY key = nullptr;
     LONG r = RegOpenKeyExW(HKEY_CURRENT_USER, REG_RUN, 0, KEY_SET_VALUE, &key);
     if (r != ERROR_SUCCESS) {
-        if (err) *err = L"无法打开注册表 Run 键";
+        if (err) *err = TR(err_reg_open);
         return false;
     }
     bool ok = true;
@@ -432,10 +574,10 @@ static bool setAutostart(bool enable, std::wstring* err = nullptr)
         std::wstring cmd = L"\"" + exePath() + L"\" --auto";
         r = RegSetValueExW(key, APP_NAME, 0, REG_SZ, (const BYTE*)cmd.c_str(),
                            (DWORD)((cmd.size() + 1) * sizeof(wchar_t)));
-        if (r != ERROR_SUCCESS) { ok = false; if (err) *err = L"注册表写入失败"; }
+        if (r != ERROR_SUCCESS) { ok = false; if (err) *err = TR(err_reg_write); }
     } else {
         r = RegDeleteValueW(key, APP_NAME);
-        if (r != ERROR_SUCCESS && r != ERROR_FILE_NOT_FOUND) { ok = false; if (err) *err = L"注册表删除失败"; }
+        if (r != ERROR_SUCCESS && r != ERROR_FILE_NOT_FOUND) { ok = false; if (err) *err = TR(err_reg_delete); }
     }
     RegCloseKey(key);
     return ok;
@@ -656,80 +798,109 @@ static std::wstring arcJoin(const std::wstring& base, const std::wstring& rel, c
     return p;
 }
 
-// source_dir -> dest_dir/<源名>_<时间戳>.zip；返回输出路径
+// source 可为文件夹或单个文件 -> dest_dir/<源名>_<时间戳>.zip；返回输出路径
 static std::wstring makeZip(const std::wstring& source, const std::wstring& dest,
                             int* outCount, unsigned long long* outTotal)
 {
     std::wstring src = fullPath(trim(source));
     std::wstring dst = trim(dest);
-    if (!isDirExists(src)) throw std::wstring(L"源文件夹不存在: " + src);
-    if (dst.empty()) throw std::wstring(L"未指定目标文件夹");
+    bool singleFile = isFileExists(src);
+    if (!singleFile && !isDirExists(src)) throw std::wstring(TR(err_src_missing)) + src;
+    if (dst.empty()) throw std::wstring(TR(err_dst_not_set));
     CreateDirectoryW(dst.c_str(), nullptr);
 
     std::wstring stripped = src;
     while (!stripped.empty() && (stripped.back() == L'\\' || stripped.back() == L'/')) stripped.pop_back();
     size_t slash = stripped.find_last_of(L"\\/");
-    std::wstring base = slash == std::wstring::npos ? stripped : stripped.substr(slash + 1);
+    std::wstring leaf = slash == std::wstring::npos ? stripped : stripped.substr(slash + 1);
+    std::wstring base = leaf;
+    if (singleFile) { // 单文件用去掉扩展名的主干作包名，避免 xxx.txt_时间戳.zip
+        size_t dot = base.find_last_of(L'.');
+        if (dot != std::wstring::npos && dot > 0) base = base.substr(0, dot);
+    }
     if (base.empty()) base = L"backup";
 
     std::wstring out = dst + L"\\" + base + L"_" + nowStamp() + L".zip";
     std::wstring outAbs = fullPath(out);
 
     ZipWriter zw(out);
-    if (!zw.open()) throw std::wstring(L"无法创建 ZIP: " + out);
+    if (!zw.open()) throw std::wstring(TR(err_zip_create)) + out;
 
     int count = 0;
     unsigned long long total = 0;
-    std::vector<std::wstring> stack; stack.push_back(src);
-    std::vector<std::wstring> rels;    rels.push_back(L"");
-    while (!stack.empty()) {
-        std::wstring dir = stack.back(); stack.pop_back();
-        std::wstring rel = rels.back(); rels.pop_back();
-
-        std::vector<std::wstring> dirs, files;
+    if (singleFile) {
+        // 单文件：zip 内只放该文件本身（不额外套一层目录）
+        if (_wcsicmp(src.c_str(), outAbs.c_str()) == 0) throw std::wstring(TR(err_zip_write)) + out;
+        std::vector<unsigned char> data;
+        if (!readWholeFile(src, data)) throw std::wstring(TR(log_skip_file)) + src;
+        unsigned short dt = 0, dd = 0;
+        FILETIME lt{};
         WIN32_FIND_DATAW fd{};
-        HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
+        HANDLE h = FindFirstFileW(src.c_str(), &fd);
         if (h != INVALID_HANDLE_VALUE) {
-            do {
-                std::wstring name = fd.cFileName;
-                if (name == L"." || name == L"..") continue;
-                if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) dirs.push_back(name);
-                else files.push_back(name);
-            } while (FindNextFileW(h, &fd));
+            if (FileTimeToLocalFileTime(&fd.ftLastWriteTime, &lt)) FileTimeToDosDateTime(&lt, &dd, &dt);
             FindClose(h);
         }
-        auto lessName = [](const std::wstring& a, const std::wstring& b) {
-            std::wstring x = a, y = b;
-            for (auto& c : x) c = (wchar_t)towlower(c);
-            for (auto& c : y) c = (wchar_t)towlower(c);
-            return x < y;
-        };
-        std::sort(dirs.begin(), dirs.end(), lessName);
-        std::sort(files.begin(), files.end(), lessName);
+        zw.add(wideToUtf8(leaf), data, dt, dd);
+        ++count;
+        total += data.size();
+    } else {
+        std::vector<std::wstring> stack; stack.push_back(src);
+        std::vector<std::wstring> rels;    rels.push_back(L"");
+        while (!stack.empty()) {
+            std::wstring dir = stack.back(); stack.pop_back();
+            std::wstring rel = rels.back(); rels.pop_back();
 
-        for (const auto& name : files) {
-            std::wstring full = dir + L"\\" + name;
-            std::wstring fullAbs = fullPath(full);
-            if (_wcsicmp(fullAbs.c_str(), outAbs.c_str()) == 0) continue;
-            std::vector<unsigned char> data;
-            if (!readWholeFile(full, data)) {
-                logMsg(L"跳过无法读取的文件: " + full);
-                continue;
+            std::vector<std::wstring> dirs, files;
+            WIN32_FIND_DATAW fd{};
+            HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
+            if (h != INVALID_HANDLE_VALUE) {
+                do {
+                    std::wstring name = fd.cFileName;
+                    if (name == L"." || name == L"..") continue;
+                    if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) dirs.push_back(name);
+                    else files.push_back(name);
+                } while (FindNextFileW(h, &fd));
+                FindClose(h);
             }
-            unsigned short dt = 0, dd = 0;
-            FILETIME lt{};
-            if (FileTimeToLocalFileTime(&fd.ftLastWriteTime, &lt)) FileTimeToDosDateTime(&lt, &dd, &dt);
-            zw.add(wideToUtf8(arcJoin(base, rel, name)), data, dt, dd);
-            ++count;
-            total += data.size();
-        }
-        // 逆序压栈以按名称顺序遍历
-        for (auto it = dirs.rbegin(); it != dirs.rend(); ++it) {
-            stack.push_back(dir + L"\\" + *it);
-            rels.push_back(rel.empty() ? *it : rel + L"\\" + *it);
+            auto lessName = [](const std::wstring& a, const std::wstring& b) {
+                std::wstring x = a, y = b;
+                for (auto& c : x) c = (wchar_t)towlower(c);
+                for (auto& c : y) c = (wchar_t)towlower(c);
+                return x < y;
+            };
+            std::sort(dirs.begin(), dirs.end(), lessName);
+            std::sort(files.begin(), files.end(), lessName);
+
+            for (const auto& name : files) {
+                std::wstring full = dir + L"\\" + name;
+                std::wstring fullAbs = fullPath(full);
+                if (_wcsicmp(fullAbs.c_str(), outAbs.c_str()) == 0) continue;
+                std::vector<unsigned char> data;
+                if (!readWholeFile(full, data)) {
+                    logMsg(std::wstring(TR(log_skip_file)) + full);
+                    continue;
+                }
+                unsigned short dt = 0, dd = 0;
+                FILETIME lt{};
+                WIN32_FIND_DATAW fdf{};
+                HANDLE hf = FindFirstFileW(full.c_str(), &fdf);
+                if (hf != INVALID_HANDLE_VALUE) {
+                    if (FileTimeToLocalFileTime(&fdf.ftLastWriteTime, &lt)) FileTimeToDosDateTime(&lt, &dd, &dt);
+                    FindClose(hf);
+                }
+                zw.add(wideToUtf8(arcJoin(base, rel, name)), data, dt, dd);
+                ++count;
+                total += data.size();
+            }
+            // 逆序压栈以按名称顺序遍历
+            for (auto it = dirs.rbegin(); it != dirs.rend(); ++it) {
+                stack.push_back(dir + L"\\" + *it);
+                rels.push_back(rel.empty() ? *it : rel + L"\\" + *it);
+            }
         }
     }
-    if (!zw.close()) throw std::wstring(L"写入 ZIP 失败: " + out);
+    if (!zw.close()) throw std::wstring(TR(err_zip_write)) + out;
     if (outCount) *outCount = count;
     if (outTotal) *outTotal = total;
     return out;
@@ -777,16 +948,27 @@ static Scheduler g_sched;
 // =====================================================================
 // 文件夹选择对话框
 // =====================================================================
-static bool pickFolder(HWND hwnd, const std::wstring& initial, std::wstring& out)
+// 通用路径选择：folders=true 选文件夹，false 选文件
+static bool pickPath(HWND hwnd, const std::wstring& initial, std::wstring& out, bool folders)
 {
     IFileDialog* dlg = nullptr;
     if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_ALL, IID_IFileDialog, (void**)&dlg)))
         return false;
-    dlg->SetOptions(FOS_PICKFOLDERS | FOS_PATHMUSTEXIST);
+    dlg->SetOptions(folders ? (FOS_PICKFOLDERS | FOS_PATHMUSTEXIST)
+                            : (FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST));
     if (!initial.empty()) {
-        IShellItem* si = nullptr;
-        if (SUCCEEDED(SHCreateItemFromParsingName(initial.c_str(), nullptr, IID_IShellItem, (void**)&si))) {
-            dlg->SetFolder(si); si->Release();
+        // 文件夹对话框：定位到该文件夹；文件对话框：定位到其所在目录
+        std::wstring start = initial;
+        if (!folders) {
+            size_t s = start.find_last_of(L"\\/");
+            if (s != std::wstring::npos) start = start.substr(0, s);
+        }
+        if (!start.empty()) {
+            IShellItem* si = nullptr;
+            if (SUCCEEDED(SHCreateItemFromParsingName(start.c_str(), nullptr, IID_IShellItem, (void**)&si))) {
+                dlg->SetFolder(si);
+                si->Release();
+            }
         }
     }
     bool ok = false;
@@ -802,6 +984,14 @@ static bool pickFolder(HWND hwnd, const std::wstring& initial, std::wstring& out
     }
     dlg->Release();
     return ok;
+}
+static bool pickFolder(HWND hwnd, const std::wstring& initial, std::wstring& out)
+{
+    return pickPath(hwnd, initial, out, true);
+}
+static bool pickFile(HWND hwnd, const std::wstring& initial, std::wstring& out)
+{
+    return pickPath(hwnd, initial, out, false);
 }
 
 // =====================================================================
@@ -819,13 +1009,28 @@ static std::wstring getText(int id)
     GetDlgItemTextW(g_hwnd, id, buf, 4096);
     return buf;
 }
+// 阿拉伯语（RTLREADING）下数字反转显示：内部值 2026 -> 显示 "6202"，读取时反转回来。
+// 与参考截图一致：数字框内呈现反转的数字串。
+static std::wstring revDigits(const std::wstring& s)
+{
+    return std::wstring(s.rbegin(), s.rend());
+}
 static int getNum(int id)
 {
-    BOOL ok = FALSE;
-    int v = GetDlgItemInt(g_hwnd, id, &ok, FALSE);
-    return ok ? v : 0;
+    wchar_t buf[64]{};
+    GetDlgItemTextW(g_hwnd, id, buf, 64);
+    std::wstring s = buf;
+    if (L && L->rtl) s = revDigits(s);
+    int v = 0;
+    for (wchar_t c : s) if (c >= L'0' && c <= L'9') v = v * 10 + (c - L'0');
+    return v;
 }
-static void setNum(int id, int v) { SetDlgItemInt(g_hwnd, id, (UINT)v, FALSE); }
+static void setNum(int id, int v)
+{
+    std::wstring s = std::to_wstring(v);
+    if (L && L->rtl) s = revDigits(s);
+    SetDlgItemTextW(g_hwnd, id, s.c_str());
+}
 static void enable(int id, bool on) { EnableWindow(GetDlgItem(g_hwnd, id), on ? TRUE : FALSE); }
 static void check(int id, bool on) { SendDlgItemMessageW(g_hwnd, id, BM_SETCHECK, on ? BST_CHECKED : BST_UNCHECKED, 0); }
 static bool checked(int id) { return SendDlgItemMessageW(g_hwnd, id, BM_GETCHECK, 0, 0) == BST_CHECKED; }
@@ -855,16 +1060,52 @@ static HWND makeButton(const wchar_t* text, int id, int x, int y, int w, int h)
 {
     return makeControl(L"Button", text, BS_PUSHBUTTON, id, x, y, w, h);
 }
+static void updateDayLimit();  // 前向声明（spinStep 中调用）
+
+// 自定义 spin：原生 UPDOWN 在 RTL 父窗口下箭头位置无法正确定位，
+// 改用「编辑框 + 两个自绘上下按钮」，跨所有语言表现一致。
+struct SpinInfo { int editId, lo, hi; };
+static std::vector<SpinInfo> g_spins;   // 下标 i 对应按钮 ID: 1060+2*i / 1061+2*i
+
+static void spinStep(int index, int delta)
+{
+    if (index < 0 || index >= (int)g_spins.size()) return;
+    const SpinInfo& s = g_spins[index];
+    int v = getNum(s.editId);
+    long long nv = (long long)v + delta;
+    if (nv < s.lo) nv = s.lo;
+    if (nv > s.hi) nv = s.hi;
+    setNum(s.editId, (int)nv);
+    if (s.editId == IDC_TIMED_Y || s.editId == IDC_TIMED_MO) updateDayLimit();
+}
+
 static HWND makeSpin(int editId, int x, int y, int w, int h, int lo, int hi, int val)
 {
-    HWND e = makeEdit(editId, x, y, w, h, ES_NUMBER | ES_CENTER);
-    HWND u = CreateWindowExW(0, UPDOWN_CLASS, L"",
-        WS_CHILD | WS_VISIBLE | UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_ARROWKEYS | UDS_NOTHOUSANDS,
-        0, 0, 0, 0, g_hwnd, nullptr,
-        (HINSTANCE)GetWindowLongPtrW(g_hwnd, GWLP_HINSTANCE), nullptr);
-    SendMessageW(u, UDM_SETBUDDY, (WPARAM)e, 0);
-    SendMessageW(u, UDM_SETRANGE32, (WPARAM)lo, (LPARAM)hi);
-    SetDlgItemInt(g_hwnd, editId, (UINT)val, FALSE);
+    // 阿拉伯语（参考截图）：箭头叠在框内左侧、数字右对齐并反转显示（如 6202）。
+    // 其他语言：编辑框 + 右侧箭头按钮，数字正常。
+    bool rtl = L && L->rtl;
+    const int arrowW = 16;
+    HWND e;
+    int ax;
+    if (rtl) {
+        e = makeEdit(editId, x, y, w, h, ES_NUMBER | ES_RIGHT);  // 框占满，文字右对齐
+        ax = x;                                                  // 箭头叠在框内左侧
+    } else {
+        e = makeEdit(editId, x, y, w - arrowW, h, ES_NUMBER | ES_CENTER);
+        ax = x + w - arrowW;
+    }
+    int idx = (int)g_spins.size();
+    g_spins.push_back({ editId, lo, hi });
+    int upId = IDC_SPIN_UP_BASE + 2 * idx, dnId = upId + 1;
+    HWND up = makeControl(L"Button", L"▲", BS_PUSHBUTTON, upId, ax, y, arrowW, h / 2 + 1);
+    HWND dn = makeControl(L"Button", L"▼", BS_PUSHBUTTON, dnId, ax, y + h / 2, arrowW, h - h / 2);
+    if (g_font) {
+        HFONT small = CreateFontW(-9, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+            DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+            DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI Symbol");
+        if (small) { SendMessageW(up, WM_SETFONT, (WPARAM)small, TRUE); SendMessageW(dn, WM_SETFONT, (WPARAM)small, TRUE); }
+    }
+    setNum(editId, val);
     return e;
 }
 
@@ -875,11 +1116,10 @@ static void refreshStatus()
         if (remain < 0) remain = 0;
         int hh = (int)(remain / 3600), mm = (int)((remain % 3600) / 60), ss = (int)(remain % 60);
         wchar_t buf[256];
-        swprintf(buf, 256, L"任务运行中 — 距下次打包 %02d:%02d:%02d （%s）",
-                 hh, mm, ss, fmtTime(g_cfg.nextRun).c_str());
+        swprintf(buf, 256, TR(st_running), hh, mm, ss, fmtTime(g_cfg.nextRun).c_str());
         setText(IDC_ST_STATUS, buf);
     } else {
-        setText(IDC_ST_STATUS, L"就绪 — 请设置后点击“启动任务”");
+        setText(IDC_ST_STATUS, TR(st_ready));
     }
 }
 
@@ -927,25 +1167,26 @@ static void doBackup()
         src = c.sourceDir; dst = c.destDir;
     }
     if (trim(src).empty() || trim(dst).empty()) {
-        logMsg(L"打包失败: 源文件夹或目标文件夹未设置");
+        logMsg(TR(log_fail_paths));
         return;
     }
-    logMsg(L"开始打包: " + src);
-    std::thread([src, dst] {
+    logMsg(std::wstring(TR(log_start)) + src);
+    // 捕获当前语言指针，避免后台线程读取切换中的全局状态
+    const LocaleInfo* loc = L;
+    std::thread([src, dst, loc] {
         try {
             int count = 0; unsigned long long total = 0;
             std::wstring out = makeZip(src, dst, &count, &total);
             wchar_t buf[512];
-            swprintf(buf, 512, L"打包完成: %s", out.c_str());
+            swprintf(buf, 512, loc->log_done, out.c_str());
             logMsg(buf);
-            swprintf(buf, 512, L"共 %d 个文件，原始 %.2f MB -> 压缩包 %.2f MB",
-                     count, total / 1048576.0,
+            swprintf(buf, 512, loc->log_stats, count, total / 1048576.0,
                      (double)fileSizeW(out) / 1048576.0);
             logMsg(buf);
         } catch (const std::wstring& e) {
-            logMsg(L"打包失败: " + e);
+            logMsg(std::wstring(loc->log_fail_prefix) + e);
         } catch (...) {
-            logMsg(L"打包失败: 未知错误");
+            logMsg(loc->log_fail_unknown);
         }
         if (g_hwnd) PostMessageW(g_hwnd, WM_APP_DONE, 0, 0);
     }).detach();
@@ -965,33 +1206,35 @@ static unsigned long long fileSizeW(const std::wstring& p)
 static void startTask(bool fromAuto)
 {
     collectControlsToConfig();
-    if (!isDirExists(trim(g_cfg.sourceDir))) {
-        MessageBoxW(g_hwnd, L"请选择有效的源文件夹", APP_DISPLAY, MB_ICONWARNING); return;
+    std::wstring title = appTitle();
+    std::wstring srcCheck = trim(g_cfg.sourceDir);
+    if (!isDirExists(srcCheck) && !isFileExists(srcCheck)) {
+        MessageBoxW(g_hwnd, TR(err_src_invalid), title.c_str(), MB_ICONWARNING); return;
     }
     if (trim(g_cfg.destDir).empty()) {
-        MessageBoxW(g_hwnd, L"请选择 ZIP 保存的目标文件夹", APP_DISPLAY, MB_ICONWARNING); return;
+        MessageBoxW(g_hwnd, TR(err_dst_empty), title.c_str(), MB_ICONWARNING); return;
     }
     time_t target = 0;
     if (g_cfg.mode == L"timed") {
-        if (g_cfg.mo < 1 || g_cfg.mo > 12) { MessageBoxW(g_hwnd, L"月份必须在 1~12 之间", APP_DISPLAY, MB_ICONWARNING); return; }
+        if (g_cfg.mo < 1 || g_cfg.mo > 12) { MessageBoxW(g_hwnd, TR(err_month), title.c_str(), MB_ICONWARNING); return; }
         int dim = daysInMonth(g_cfg.y, g_cfg.mo);
         if (g_cfg.d < 1 || g_cfg.d > dim) {
-            wchar_t b[256]; swprintf(b, 256, L"%d年%d月只有 %d 天，请将“日”调整为 1~%d", g_cfg.y, g_cfg.mo, dim, dim);
-            MessageBoxW(g_hwnd, b, APP_DISPLAY, MB_ICONWARNING); return;
+            wchar_t b[256]; swprintf(b, 256, TR(err_day_range), g_cfg.y, g_cfg.mo, dim, dim);
+            MessageBoxW(g_hwnd, b, title.c_str(), MB_ICONWARNING); return;
         }
         if (g_cfg.h < 0 || g_cfg.h > 23 || g_cfg.mi < 0 || g_cfg.mi > 59 || g_cfg.se < 0 || g_cfg.se > 59) {
-            MessageBoxW(g_hwnd, L"时/分/秒超出有效范围", APP_DISPLAY, MB_ICONWARNING); return;
+            MessageBoxW(g_hwnd, TR(err_time_range), title.c_str(), MB_ICONWARNING); return;
         }
         struct tm t{};
         t.tm_year = g_cfg.y - 1900; t.tm_mon = g_cfg.mo - 1; t.tm_mday = g_cfg.d;
         t.tm_hour = g_cfg.h; t.tm_min = g_cfg.mi; t.tm_sec = g_cfg.se; t.tm_isdst = -1;
         target = mktime(&t);
         if (target == (time_t)-1 || target <= time(nullptr)) {
-            MessageBoxW(g_hwnd, L"设定时间已过，请选择将来的时间", APP_DISPLAY, MB_ICONWARNING); return;
+            MessageBoxW(g_hwnd, TR(err_time_past), title.c_str(), MB_ICONWARNING); return;
         }
     } else {
         long long secs = (long long)g_cfg.cdH * 3600 + (long long)g_cfg.cdM * 60 + g_cfg.cdS;
-        if (secs <= 0) { MessageBoxW(g_hwnd, L"倒计时必须大于 0 秒", APP_DISPLAY, MB_ICONWARNING); return; }
+        if (secs <= 0) { MessageBoxW(g_hwnd, TR(err_cd_zero), title.c_str(), MB_ICONWARNING); return; }
         target = time(nullptr) + (time_t)secs;
     }
     g_cfg.hasNext = true; g_cfg.nextRun = target; g_cfg.taskActive = true;
@@ -999,11 +1242,11 @@ static void startTask(bool fromAuto)
     saveConfig(g_cfg);
     enable(IDC_BTN_START, false); enable(IDC_BTN_STOP, true);
     wchar_t b[256];
-    swprintf(b, 256, L"任务已启动，触发时间: %s", fmtTime(target).c_str());
+    swprintf(b, 256, TR(log_task_started), fmtTime(target).c_str());
     logMsg(b);
     if (fromAuto) {
-        if (g_cfg.mode == L"timed") logMsg(L"已自动恢复上次的定时任务");
-        else logMsg(L"已按保存的倒计时设置自动恢复任务");
+        if (g_cfg.mode == L"timed") logMsg(TR(log_auto_restore_timed));
+        else logMsg(TR(log_auto_restore_cd));
     }
     refreshStatus();
 }
@@ -1014,13 +1257,13 @@ static void stopTask(bool manual)
     g_cfg.taskActive = false; g_cfg.hasNext = false;
     saveConfig(g_cfg);
     enable(IDC_BTN_START, true); enable(IDC_BTN_STOP, false);
-    logMsg(manual ? L"任务已手动停止" : L"任务已停止");
+    logMsg(manual ? TR(log_stopped_manual) : TR(log_stopped));
     refreshStatus();
 }
 
 static void onTrigger()
 {
-    logMsg(L"到达触发时间，执行打包任务 ...");
+    logMsg(TR(log_trigger));
     doBackup();
     if (g_cfg.mode == L"timed" && g_cfg.repeatDaily) {
         time_t nx = g_cfg.nextRun;
@@ -1028,7 +1271,7 @@ static void onTrigger()
         g_cfg.nextRun = nx; g_cfg.hasNext = true;
         g_sched.next = (long long)nx;
         saveConfig(g_cfg);
-        wchar_t b[256]; swprintf(b, 256, L"每天重复模式：下次触发 %s", fmtTime(nx).c_str());
+        wchar_t b[256]; swprintf(b, 256, TR(log_repeat_next), fmtTime(nx).c_str());
         logMsg(b);
         refreshStatus();
     } else {
@@ -1036,7 +1279,7 @@ static void onTrigger()
         g_cfg.taskActive = false; g_cfg.hasNext = false;
         saveConfig(g_cfg);
         enable(IDC_BTN_START, true); enable(IDC_BTN_STOP, false);
-        logMsg(L"任务已执行完毕（一次性任务已停止）");
+        logMsg(TR(log_finished));
         refreshStatus();
     }
 }
@@ -1058,7 +1301,7 @@ static void updateDayLimit()
     if (d > lim) {
         setNum(IDC_TIMED_D, lim);
         wchar_t b[200];
-        swprintf(b, 200, L"%d年%d月只有 %d 天，日期已自动调整为 %d 日", y, mo, lim, lim);
+        swprintf(b, 200, TR(log_day_adjust), y, mo, lim, lim);
         logMsg(b);
     }
 }
@@ -1069,13 +1312,283 @@ static void onAutostartToggle()
     std::wstring err;
     if (!setAutostart(on, &err)) {
         check(IDC_CK_AUTOSTART, !on);
-        wchar_t b[256]; swprintf(b, 256, L"注册表写入失败: %s", err.c_str());
-        MessageBoxW(g_hwnd, b, APP_DISPLAY, MB_ICONERROR);
+        wchar_t b[256]; swprintf(b, 256, TR(log_reg_fail), err.c_str());
+        std::wstring title = appTitle();
+        MessageBoxW(g_hwnd, b, title.c_str(), MB_ICONERROR);
         return;
     }
     g_cfg.autostart = on;
     saveConfig(g_cfg);
-    logMsg(std::wstring(L"开机自启动已") + (on ? L"开启" : L"关闭"));
+    logMsg(on ? TR(log_autostart_on) : TR(log_autostart_off));
+}
+
+// ---------------------------------------------------------------- UI 构建（可被语言切换重建）
+static void createControls()
+{
+        g_spins.clear();
+        makeGroup(TR(grp_paths), IDC_GRP_PATHS, 12, 10, 596, 88);
+        makeLabel(TR(lbl_src), IDC_LBL_SRC, 26, 36, 108, 20);
+        makeEdit(IDC_EDT_SRC, 134, 33, 360, 23);
+        makeButton(TR(browse), IDC_BTN_SRC, 502, 32, 94, 25);
+        makeLabel(TR(lbl_dst), IDC_LBL_DST, 26, 66, 108, 20);
+        makeEdit(IDC_EDT_DST, 134, 63, 360, 23);
+        makeButton(TR(browse), IDC_BTN_DST, 502, 62, 94, 25);
+
+        makeGroup(TR(grp_mode), IDC_GRP_MODE, 12, 104, 596, 166);
+        makeControl(L"Button", TR(rb_timed), BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP, IDC_RB_TIMED, 26, 124, 300, 22);
+        // 数字在前、单位标签在后（中文习惯：2026 年 / 2 月 / 28 日 …）
+        // 标签宽度按各语言最长文本分配（Miesiąc/Godzina/Stunden/Segundos 等）
+        makeSpin(IDC_TIMED_Y, 26, 152, 58, 22, 2020, 2100, g_cfg.y);   makeLabel(TR(lbl_y), IDC_LBL_Y, 86, 156, 48, 20);
+        makeSpin(IDC_TIMED_MO, 138, 152, 40, 22, 1, 12, g_cfg.mo);     makeLabel(TR(lbl_mo), IDC_LBL_MO, 180, 156, 56, 20);
+        makeSpin(IDC_TIMED_D, 240, 152, 40, 22, 1, 31, g_cfg.d);       makeLabel(TR(lbl_d), IDC_LBL_D, 282, 156, 50, 20);
+        makeSpin(IDC_TIMED_H, 336, 152, 40, 22, 0, 23, g_cfg.h);       makeLabel(TR(lbl_h), IDC_LBL_H, 378, 156, 56, 20);
+        makeSpin(IDC_TIMED_MI, 438, 152, 40, 22, 0, 59, g_cfg.mi);     makeLabel(TR(lbl_mi), IDC_LBL_MI, 480, 156, 50, 20);
+        makeSpin(IDC_TIMED_S, 534, 152, 40, 22, 0, 59, g_cfg.se);      makeLabel(TR(lbl_s), IDC_LBL_S, 576, 156, 42, 20);
+        makeControl(L"Button", TR(ck_repeat), BS_AUTOCHECKBOX | WS_TABSTOP, IDC_CK_REPEAT, 26, 182, 340, 22);
+        makeControl(L"Button", TR(rb_countdown), BS_AUTORADIOBUTTON | WS_TABSTOP, IDC_RB_COUNTDOWN, 26, 212, 250, 22);
+        makeSpin(IDC_CD_H, 26, 240, 48, 22, 0, 999, g_cfg.cdH);        makeLabel(TR(lbl_cd_h), IDC_LBL_CD_H, 78, 244, 70, 20);
+        makeSpin(IDC_CD_M, 152, 240, 48, 22, 0, 59, g_cfg.cdM);        makeLabel(TR(lbl_cd_m), IDC_LBL_CD_M, 204, 244, 70, 20);
+        makeSpin(IDC_CD_S, 278, 240, 48, 22, 0, 59, g_cfg.cdS);        makeLabel(TR(lbl_cd_s), IDC_LBL_CD_S, 330, 244, 70, 20);
+
+        makeGroup(TR(grp_run), IDC_GRP_RUN, 12, 276, 596, 104);
+        makeControl(L"Button", TR(ck_autostart),
+                    BS_AUTOCHECKBOX | WS_TABSTOP, IDC_CK_AUTOSTART, 26, 296, 560, 22);
+        makeButton(TR(btn_start), IDC_BTN_START, 26, 324, 132, 28);
+        makeButton(TR(btn_stop), IDC_BTN_STOP, 168, 324, 132, 28);
+        makeButton(TR(btn_now), IDC_BTN_NOW, 310, 324, 132, 28);
+        makeLabel(L"", IDC_ST_STATUS, 26, 356, 560, 20);
+
+        makeGroup(TR(grp_log), IDC_GRP_LOG, 12, 386, 596, 152);
+        makeControl(L"Edit", L"", WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL,
+                    IDC_EDT_LOG, 24, 406, 572, 122);
+}
+
+static void destroyControls()
+{
+    HWND child = GetWindow(g_hwnd, GW_CHILD);
+    while (child) {
+        HWND next = GetWindow(child, GW_HWNDNEXT);
+        DestroyWindow(child);
+        child = next;
+    }
+}
+
+// ---- 控件几何：窗口缩放/最大化时等比布局（含 spin 的 updown，一视同仁）----
+struct CtrlGeo { HWND hwnd; int x, y, w, h; };
+static std::vector<CtrlGeo> g_geos;
+static const int g_baseW = 620, g_baseH = 580;   // 初始客户区尺寸
+
+static void captureGeos()
+{
+    g_geos.clear();
+    HWND child = GetWindow(g_hwnd, GW_CHILD);
+    while (child) {
+        RECT rc; GetWindowRect(child, &rc);
+        POINT pt{ rc.left, rc.top };
+        ScreenToClient(g_hwnd, &pt);   // RTL 下得到镜像坐标，与 SetWindowPos 一致
+        g_geos.push_back({ child, pt.x, pt.y, (int)(rc.right - rc.left), (int)(rc.bottom - rc.top) });
+        child = GetWindow(child, GW_HWNDNEXT);
+    }
+}
+
+static void scaleControls(int cw, int ch)
+{
+    if (g_geos.empty() || cw <= 0 || ch <= 0) return;
+    double sx = (double)cw / g_baseW, sy = (double)ch / g_baseH;
+    for (const auto& g : g_geos) {
+        if (!IsWindow(g.hwnd)) continue;
+        // spin 按钮稍后按编辑框位置重排，跳过以保证紧贴
+        int id = GetDlgCtrlID(g.hwnd);
+        if (id >= IDC_SPIN_UP_BASE && id < IDC_SPIN_UP_BASE + 2 * (int)g_spins.size()) continue;
+        SetWindowPos(g.hwnd, nullptr,
+            (int)(g.x * sx), (int)(g.y * sy),
+            std::max(1, (int)(g.w * sx)), std::max(1, (int)(g.h * sy)),
+            SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    // spin 按钮：按编辑框缩放后的实际屏幕位置，摆到其视觉右侧，上下各半
+    for (int i = 0; i < (int)g_spins.size(); ++i) {
+        HWND e = GetDlgItem(g_hwnd, g_spins[i].editId);
+        if (!e || !IsWindow(e)) continue;
+        RECT re; GetWindowRect(e, &re);
+        int aw = std::max(8, (int)(16 * sx));
+        int bh = (re.bottom - re.top) / 2;
+        bool rtl = L && L->rtl;
+        POINT base{ rtl ? re.left : re.right, re.top };
+        ScreenToClient(g_hwnd, &base);
+        // 阿拉伯语用 re.left（箭头叠在框内左侧），其他语言用 re.right（箭头在框右侧）
+        int bx = base.x;
+        HWND up = GetDlgItem(g_hwnd, IDC_SPIN_UP_BASE + 2 * i);
+        HWND dn = GetDlgItem(g_hwnd, IDC_SPIN_UP_BASE + 2 * i + 1);
+        if (up) SetWindowPos(up, nullptr, bx, base.y, aw, bh + 1, SWP_NOZORDER | SWP_NOACTIVATE);
+        if (dn) SetWindowPos(dn, nullptr, bx, base.y + bh, aw, (re.bottom - re.top) - bh, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+}
+
+// 重建字体 + 全部控件，并同步配置与 RTL 布局
+static void rebuildUI(HWND hwnd)
+{
+    collectControlsToConfig();          // 先保存当前输入
+    destroyControls();
+    if (g_font) DeleteObject(g_font);
+    g_font = CreateFontW(-14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                         DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
+                         CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L->font);
+    // 阿拉伯语：仅文字方向 RTL（WS_EX_RTLREADING），布局保持 LTR 不镜像，
+    // 与参考截图一致：菜单在左、数字框在左标签在右、数字反转显示。
+    LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+    if (L->rtl) ex |= WS_EX_RTLREADING;
+    else ex &= ~(LONG_PTR)(WS_EX_LAYOUTRTL | WS_EX_RTLREADING);
+    SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex);
+    SetWindowTextW(hwnd, appTitle().c_str());
+    createControls();
+    captureGeos();
+    { RECT rc; GetClientRect(hwnd, &rc); scaleControls(rc.right, rc.bottom); }
+    syncControlsFromConfig();
+    updateDayLimit();
+    InvalidateRect(hwnd, nullptr, TRUE);
+}
+
+// 切换语言（系统菜单项回调）
+static void setLanguage(int idx)
+{
+    if (idx < 0 || idx >= g_localeCount) return;
+    g_langIdx = idx;
+    L = &g_locales[idx];
+    saveLangPref(L->tag);
+    if (g_hwnd) rebuildUI(g_hwnd);
+}
+
+// ---------------- 关于对话框 ----------------
+#define IDC_ABOUT_LINK  5001
+#define IDC_ABOUT_OK    5002
+static HFONT g_aboutFont = nullptr, g_aboutLinkFont = nullptr;
+static LRESULT CALLBACK AboutProc(HWND h, UINT m, WPARAM w, LPARAM l)
+{
+    switch (m) {
+    case WM_CREATE: {
+        g_aboutFont = CreateFontW(-15, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+            DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+            DEFAULT_PITCH | FF_DONTCARE, L->font);
+        g_aboutLinkFont = CreateFontW(-15, 0, 0, 0, FW_NORMAL, FALSE, TRUE, FALSE,
+            DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+            DEFAULT_PITCH | FF_DONTCARE, L->font);
+        CreateWindowExW(0, L"Static", appTitle().c_str(), WS_CHILD | WS_VISIBLE | SS_CENTER,
+                        20, 22, 460, 26, h, nullptr, nullptr, nullptr);
+        std::wstring a = std::wstring(ATR(author)) + L": " + APP_AUTHOR;
+        HWND sa = CreateWindowExW(0, L"Static", a.c_str(), WS_CHILD | WS_VISIBLE | SS_CENTER,
+                        20, 62, 460, 24, h, nullptr, nullptr, nullptr);
+        std::wstring r = std::wstring(ATR(repo)) + L":";
+        HWND sr = CreateWindowExW(0, L"Static", r.c_str(), WS_CHILD | WS_VISIBLE | SS_CENTER,
+                        20, 96, 460, 22, h, nullptr, nullptr, nullptr);
+        HWND link = CreateWindowExW(0, L"Static", APP_REPO, WS_CHILD | WS_VISIBLE | SS_CENTER | SS_NOTIFY,
+                        20, 122, 460, 24, h, (HMENU)(INT_PTR)IDC_ABOUT_LINK, nullptr, nullptr);
+        CreateWindowExW(0, L"Button", ATR(ok), WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON | WS_TABSTOP,
+                        180, 168, 140, 30, h, (HMENU)(INT_PTR)IDC_ABOUT_OK, nullptr, nullptr);
+        SendMessageW(sa, WM_SETFONT, (WPARAM)g_aboutFont, TRUE);
+        SendMessageW(sr, WM_SETFONT, (WPARAM)g_aboutFont, TRUE);
+        SendMessageW(link, WM_SETFONT, (WPARAM)g_aboutLinkFont, TRUE);
+        return 0;
+    }
+    case WM_CTLCOLORSTATIC: {
+        HDC dc = (HDC)w;
+        if ((int)GetDlgCtrlID((HWND)l) == IDC_ABOUT_LINK) SetTextColor(dc, RGB(0, 80, 220));
+        else SetTextColor(dc, RGB(30, 40, 55));
+        SetBkMode(dc, TRANSPARENT);
+        return (LRESULT)GetStockObject(WHITE_BRUSH);
+    }
+    case WM_COMMAND:
+        if (LOWORD(w) == IDC_ABOUT_OK) { DestroyWindow(h); return 0; }
+        if (LOWORD(w) == IDC_ABOUT_LINK && HIWORD(w) == STN_CLICKED) {
+            ShellExecuteW(nullptr, L"open", APP_REPO, nullptr, nullptr, SW_SHOWNORMAL);
+            return 0;
+        }
+        return 0;
+    case WM_CLOSE: DestroyWindow(h); return 0;
+    case WM_DESTROY:
+        if (g_aboutFont) { DeleteObject(g_aboutFont); g_aboutFont = nullptr; }
+        if (g_aboutLinkFont) { DeleteObject(g_aboutLinkFont); g_aboutLinkFont = nullptr; }
+        return 0;
+    }
+    return DefWindowProcW(h, m, w, l);
+}
+
+static void showAbout(HWND parent)
+{
+    HINSTANCE hInst = (HINSTANCE)GetWindowLongPtrW(parent, GWLP_HINSTANCE);
+    static bool registered = false;
+    if (!registered) {
+        WNDCLASSW wc{};
+        wc.lpfnWndProc = AboutProc;
+        wc.hInstance = hInst;
+        wc.hIcon = LoadAppIcon(hInst);              // 使用用户设计的应用图标
+        wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+        wc.hbrBackground = (HBRUSH)GetStockObject(WHITE_BRUSH);
+        wc.lpszClassName = L"AutoPackerAboutClass";
+        if (RegisterClassW(&wc)) registered = true;
+    }
+    int w = 500, h = 230;
+    int x = (GetSystemMetrics(SM_CXSCREEN) - w) / 2;
+    int y = (GetSystemMetrics(SM_CYSCREEN) - h) / 2;
+    DWORD exStyle = WS_EX_DLGMODALFRAME | (L->rtl ? WS_EX_RTLREADING : 0);
+    HWND dlg = CreateWindowExW(exStyle, L"AutoPackerAboutClass", ATR(menu),
+        WS_POPUPWINDOW | WS_CAPTION | WS_SYSMENU,
+        x, y, w, h, parent, nullptr, hInst, nullptr);
+    if (dlg) {
+        // 显式设置大/小图标，确保标题栏左上角显示设计图标
+        HICON icon = LoadAppIcon(hInst);
+        SendMessageW(dlg, WM_SETICON, ICON_BIG, (LPARAM)icon);
+        SendMessageW(dlg, WM_SETICON, ICON_SMALL, (LPARAM)icon);
+        EnableWindow(parent, FALSE);
+        ShowWindow(dlg, SW_SHOW);
+        MSG msg;
+        while (IsWindow(dlg) && GetMessageW(&msg, nullptr, 0, 0)) {
+            if (!IsWindow(dlg) || !IsDialogMessageW(dlg, &msg)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
+        }
+        EnableWindow(parent, TRUE);
+        SetForegroundWindow(parent);
+    }
+}
+
+// 构建系统菜单（语言子菜单 + 关于）
+// 关键：不能按固定项数裁剪——标准系统菜单含"关闭"(SC_CLOSE)，误删会让关闭按钮变灰失效。
+// 用 g_sysBaseCount 记录首次进入时的原始项数，重建时只删除自己追加的项。
+static int g_sysBaseCount = -1;
+static void buildSysMenu(HWND hwnd)
+{
+    HMENU sys = GetSystemMenu(hwnd, FALSE);
+    if (!sys) return;
+    int count = GetMenuItemCount(sys);
+    if (g_sysBaseCount < 0 || g_sysBaseCount > count) {
+        g_sysBaseCount = count;   // 首次：记录含"关闭"在内的原始项数
+    } else {
+        while (count > g_sysBaseCount) {   // 仅删除上一次追加的自定义项
+            RemoveMenu(sys, count - 1, MF_BYPOSITION);
+            count = GetMenuItemCount(sys);
+        }
+    }
+    AppendMenuW(sys, MF_SEPARATOR, 0, nullptr);
+    HMENU lang = CreatePopupMenu();
+    for (int i = 0; i < g_localeCount; ++i)
+        AppendMenuW(lang, MF_STRING, ID_LANG_BASE + i, g_locales[i].name);
+    AppendMenuW(sys, MF_POPUP, (UINT_PTR)lang, TR(menu_lang));
+    AppendMenuW(sys, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(sys, MF_STRING, ID_ABOUT, ATR(menu));
+}
+
+// 可见菜单栏：语言（带当前项勾选）+ 关于
+static HMENU g_menuBar = nullptr;
+static void buildMenuBar(HWND hwnd)
+{
+    if (g_menuBar) { DestroyMenu(g_menuBar); g_menuBar = nullptr; }
+    HMENU bar = CreateMenu();
+    HMENU lang = CreatePopupMenu();
+    for (int i = 0; i < g_localeCount; ++i)
+        AppendMenuW(lang, MF_STRING | (i == g_langIdx ? MF_CHECKED : MF_UNCHECKED),
+                    ID_LANG_BASE + i, g_locales[i].name);
+    AppendMenuW(bar, MF_POPUP, (UINT_PTR)lang, TR(menu_lang));
+    AppendMenuW(bar, MF_STRING, ID_ABOUT, ATR(menu));
+    SetMenu(hwnd, bar);
+    g_menuBar = bar;
 }
 
 static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
@@ -1085,47 +1598,24 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         g_hwnd = hwnd;
         g_font = CreateFontW(-14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                              DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
-                             CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Microsoft YaHei UI");
-        makeGroup(L"打包设置", IDC_GRP_PATHS, 12, 10, 596, 88);
-        makeLabel(L"源文件夹:", IDC_LBL_SRC, 26, 36, 66, 20);
-        makeEdit(IDC_EDT_SRC, 96, 33, 398, 23);
-        makeButton(L"浏览...", IDC_BTN_SRC, 502, 32, 94, 25);
-        makeLabel(L"保存到:", IDC_LBL_DST, 26, 66, 66, 20);
-        makeEdit(IDC_EDT_DST, 96, 63, 398, 23);
-        makeButton(L"浏览...", IDC_BTN_DST, 502, 62, 94, 25);
-
-        makeGroup(L"触发方式", IDC_GRP_MODE, 12, 104, 596, 166);
-        makeControl(L"Button", L"定时触发（指定日期时间）", BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP, IDC_RB_TIMED, 26, 124, 260, 22);
-        makeLabel(L"年", IDC_LBL_Y, 28, 156, 18, 20);  makeSpin(IDC_TIMED_Y, 48, 152, 56, 22, 2020, 2100, g_cfg.y);
-        makeLabel(L"月", IDC_LBL_MO, 114, 156, 18, 20); makeSpin(IDC_TIMED_MO, 134, 152, 40, 22, 1, 12, g_cfg.mo);
-        makeLabel(L"日", IDC_LBL_D, 184, 156, 18, 20);  makeSpin(IDC_TIMED_D, 204, 152, 40, 22, 1, 31, g_cfg.d);
-        makeLabel(L"时", IDC_LBL_H, 254, 156, 18, 20);  makeSpin(IDC_TIMED_H, 274, 152, 40, 22, 0, 23, g_cfg.h);
-        makeLabel(L"分", IDC_LBL_MI, 324, 156, 18, 20); makeSpin(IDC_TIMED_MI, 344, 152, 40, 22, 0, 59, g_cfg.mi);
-        makeLabel(L"秒", IDC_LBL_S, 394, 156, 18, 20);  makeSpin(IDC_TIMED_S, 414, 152, 40, 22, 0, 59, g_cfg.se);
-        makeControl(L"Button", L"每天同一时刻重复", BS_AUTOCHECKBOX | WS_TABSTOP, IDC_CK_REPEAT, 26, 182, 240, 22);
-        makeControl(L"Button", L"倒计时触发", BS_AUTORADIOBUTTON | WS_TABSTOP, IDC_RB_COUNTDOWN, 26, 212, 180, 22);
-        makeLabel(L"小时", IDC_LBL_CD_H, 28, 244, 34, 20); makeSpin(IDC_CD_H, 66, 240, 52, 22, 0, 999, g_cfg.cdH);
-        makeLabel(L"分钟", IDC_LBL_CD_M, 132, 244, 34, 20); makeSpin(IDC_CD_M, 170, 240, 52, 22, 0, 59, g_cfg.cdM);
-        makeLabel(L"秒", IDC_LBL_CD_S, 236, 244, 18, 20);  makeSpin(IDC_CD_S, 258, 240, 52, 22, 0, 59, g_cfg.cdS);
-
-        makeGroup(L"运行", IDC_GRP_RUN, 12, 276, 596, 104);
-        makeControl(L"Button", L"开机自动启动（系统启动后自动运行并恢复任务）",
-                    BS_AUTOCHECKBOX | WS_TABSTOP, IDC_CK_AUTOSTART, 26, 296, 560, 22);
-        makeButton(L"▶ 启动任务", IDC_BTN_START, 26, 324, 132, 28);
-        makeButton(L"■ 停止任务", IDC_BTN_STOP, 168, 324, 132, 28);
-        makeButton(L"立即打包一次", IDC_BTN_NOW, 310, 324, 132, 28);
-        makeLabel(L"", IDC_ST_STATUS, 26, 356, 560, 20);
-
-        makeGroup(L"日志", IDC_GRP_LOG, 12, 386, 596, 152);
-        makeControl(L"Edit", L"", WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL,
-                    IDC_EDT_LOG, 24, 406, 572, 122);
+                             CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L->font);
+        // 阿拉伯语：仅文字方向 RTL，布局保持 LTR（与参考截图一致）
+        if (L->rtl) {
+            LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            ex |= WS_EX_RTLREADING;
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex);
+        }
+        createControls();
+        captureGeos();
+        buildSysMenu(hwnd);
+        buildMenuBar(hwnd);
         SetTimer(hwnd, IDT_REFRESH, 500, nullptr);
         syncControlsFromConfig();
         if (g_cfg.autostart != getAutostart()) g_cfg.autostart = getAutostart();
         check(IDC_CK_AUTOSTART, g_cfg.autostart);
         updateDayLimit();
         if (g_autoMode) {
-            logMsg(L"程序由开机自启动拉起");
+            logMsg(TR(log_auto_launched));
             if (g_cfg.taskActive) {
                 time_t t = g_cfg.hasNext ? g_cfg.nextRun : 0;
                 if (t > 0 && t <= time(nullptr) && g_cfg.mode == L"timed") {
@@ -1133,19 +1623,50 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                     g_cfg.nextRun = t;
                 }
                 if (t > time(nullptr)) startTask(true);
-                else logMsg(L"未找到可恢复的有效任务");
+                else logMsg(TR(log_no_restore));
             }
         }
         return 0;
     }
     case WM_COMMAND: {
         int id = LOWORD(wp), code = HIWORD(wp);
+        // 菜单栏：语言切换 / 关于
+        if (id >= ID_LANG_BASE && id < ID_LANG_BASE + g_localeCount) {
+            setLanguage(id - ID_LANG_BASE);
+            buildMenuBar(hwnd); buildSysMenu(hwnd);
+            return 0;
+        }
+        if (id == ID_ABOUT) { showAbout(hwnd); return 0; }
+        // 自定义 spin 上下按钮
+        if (id >= IDC_SPIN_UP_BASE && id < IDC_SPIN_UP_BASE + 2 * (int)g_spins.size()) {
+            int idx = (id - IDC_SPIN_UP_BASE) / 2;
+            bool up = ((id - IDC_SPIN_UP_BASE) % 2 == 0);
+            spinStep(idx, up ? 1 : -1);
+            return 0;
+        }
         if (code == EN_CHANGE && (id == IDC_TIMED_Y || id == IDC_TIMED_MO)) updateDayLimit();
         switch (id) {
-        case IDC_BTN_SRC: case IDC_BTN_DST: {
-            int which = (id == IDC_BTN_SRC) ? IDC_EDT_SRC : IDC_EDT_DST;
+        case IDC_BTN_SRC: {
+            // 源可选文件或文件夹：弹出菜单让用户选择
+            HMENU m = CreatePopupMenu();
+            AppendMenuW(m, MF_STRING, ID_PICK_FILE, TR(pick_file));
+            AppendMenuW(m, MF_STRING, ID_PICK_FOLDER, TR(pick_folder));
+            RECT br; GetWindowRect(GetDlgItem(hwnd, IDC_BTN_SRC), &br);
+            int choice = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON,
+                                        br.left, br.bottom, 0, hwnd, nullptr);
+            DestroyMenu(m);
+            if (choice == ID_PICK_FILE || choice == ID_PICK_FOLDER) {
+                std::wstring sel;
+                bool ok = (choice == ID_PICK_FILE)
+                    ? pickFile(hwnd, getText(IDC_EDT_SRC), sel)
+                    : pickFolder(hwnd, getText(IDC_EDT_SRC), sel);
+                if (ok) setText(IDC_EDT_SRC, sel);
+            }
+            break;
+        }
+        case IDC_BTN_DST: {
             std::wstring sel;
-            if (pickFolder(hwnd, getText(which), sel)) setText(which, sel);
+            if (pickFolder(hwnd, getText(IDC_EDT_DST), sel)) setText(IDC_EDT_DST, sel);
             break;
         }
         case IDC_BTN_START: if (!g_sched.running()) startTask(false); break;
@@ -1157,6 +1678,24 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         }
         return 0;
     }
+    case WM_SYSCOMMAND: {
+        if (wp >= ID_LANG_BASE && wp < ID_LANG_BASE + g_localeCount) {
+            setLanguage((int)(wp - ID_LANG_BASE));
+            buildSysMenu(hwnd);
+            return 0;
+        }
+        if (wp == ID_ABOUT) { showAbout(hwnd); return 0; }
+        break;
+    }
+    case WM_GETMINMAXINFO: {
+        MINMAXINFO* mm = (MINMAXINFO*)lp;
+        mm->ptMinTrackSize.x = 560;   // 客户区 620 + 边框；按比例缩放下限
+        mm->ptMinTrackSize.y = 520;
+        return 0;
+    }
+    case WM_SIZE:
+        scaleControls(LOWORD(lp), HIWORD(lp));
+        return 0;
     case WM_APP_LOG: {
         std::wstring* s = (std::wstring*)lp;
         appendLog(*s); delete s;
@@ -1176,11 +1715,10 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         SetBkMode(dc, TRANSPARENT);
         return (LRESULT)g_bgBrush;
     }
-    case WM_CLOSE:
+    case WM_CLOSE: {
         if (g_sched.running()) {
-            int r = MessageBoxW(hwnd,
-                L"任务正在运行，关闭窗口将终止任务（可改为最小化窗口保持运行）。\n确定退出？",
-                APP_DISPLAY, MB_ICONQUESTION | MB_YESNO);
+            std::wstring title = appTitle();
+            int r = MessageBoxW(hwnd, TR(confirm_close), title.c_str(), MB_ICONQUESTION | MB_YESNO);
             if (r != IDYES) return 0;
         }
         collectControlsToConfig();
@@ -1190,6 +1728,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         KillTimer(hwnd, IDT_REFRESH);
         DestroyWindow(hwnd);
         return 0;
+    }
     case WM_DESTROY:
         if (g_font) DeleteObject(g_font);
         if (g_bgBrush) DeleteObject(g_bgBrush);
@@ -1246,6 +1785,26 @@ static bool selfTest()
     } catch (const std::wstring& e) {
         printf("    ZIP 失败: %s\n", wideToUtf8(e).c_str());
     }
+    // 单文件打包：zip 内条目应恰为该文件本身
+    try {
+        std::wstring one = base + L"\\single.txt";
+        f = _wfopen(one.c_str(), L"wb");
+        if (f) { fwrite("singlefilepayload", 1, 17, f); fclose(f); }
+        int cnt = 0; unsigned long long total = 0;
+        std::wstring out = makeZip(one, dst, &cnt, &total);
+        std::vector<unsigned char> blob;
+        bool entryOk = readWholeFile(out, blob) && cnt == 1;
+        if (entryOk) {
+            // zip 本地头/中央目录里文件名以明文保存，搜索 "single.txt"
+            const char needle[] = "single.txt";
+            entryOk = std::search(blob.begin(), blob.end(), needle, needle + strlen(needle)) != blob.end();
+        }
+        printf("    单文件打包%s（%d 条目，%d 字节）\n", entryOk ? "通过" : "失败", cnt, (int)total);
+        if (!entryOk) zipOk = false;
+    } catch (const std::wstring& e) {
+        printf("    单文件打包失败: %s\n", wideToUtf8(e).c_str());
+        zipOk = false;
+    }
 
     printf("[2/5] 测试配置读写 ...\n");
     Config c = loadConfig();
@@ -1296,6 +1855,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR cmd, int)
     g_autoMode = args.find(L"--auto") != std::wstring::npos;
     if (selftest) return selfTest() ? 0 : 1;
 
+    initLanguage(args);   // 命令行 --lang= / 注册表偏好 / 系统首选语言
+
     InitCommonControls();
     CoInitialize(nullptr);
     g_bgBrush = CreateSolidBrush(GetSysColor(COLOR_BTNFACE));
@@ -1309,15 +1870,19 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR cmd, int)
     wc.lpszClassName = CLASS_NAME;
     RegisterClassW(&wc);
 
-    RECT r{0, 0, 620, 556};
-    AdjustWindowRectEx(&r, WS_OVERLAPPEDWINDOW & ~(WS_THICKFRAME | WS_MAXIMIZEBOX), FALSE, 0);
+    RECT r{0, 0, 620, 580};
+    AdjustWindowRectEx(&r, WS_OVERLAPPEDWINDOW & ~(WS_THICKFRAME | WS_MAXIMIZEBOX), TRUE, 0);
     int w = r.right - r.left, h = r.bottom - r.top;
     int sx = (GetSystemMetrics(SM_CXSCREEN) - w) / 2;
     int sy = (GetSystemMetrics(SM_CYSCREEN) - h) / 2;
-    HWND hwnd = CreateWindowExW(0, CLASS_NAME, APP_DISPLAY,
-        WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
+    DWORD exStyle = L->rtl ? WS_EX_RTLREADING : 0;
+    HWND hwnd = CreateWindowExW(exStyle, CLASS_NAME, appTitle().c_str(),
+        WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_THICKFRAME,
         sx, sy, w, h, nullptr, nullptr, hInst, nullptr);
-    if (!hwnd) { MessageBoxW(nullptr, L"窗口创建失败", APP_DISPLAY, MB_ICONERROR); return 1; }
+    if (!hwnd) {
+        std::wstring title = appTitle();
+        MessageBoxW(nullptr, TR(err_window), title.c_str(), MB_ICONERROR); return 1;
+    }
     ShowWindow(hwnd, SW_SHOW);
     UpdateWindow(hwnd);
     ApplyAppIcon(hwnd, hInst);
