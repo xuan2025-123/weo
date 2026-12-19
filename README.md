@@ -44,7 +44,7 @@
 
 | 工具 | 最新版 | 下载 | 发布页 |
 |---|---|---|---|
-| 极域管理工具 | v2.0.0 菜单式 | [jiyu_manager_v2.0.0.cmd](https://github.com/xuanhhx/jiyu-scripts/releases/download/v2.0.0/jiyu_manager_v2.0.0.cmd) | [releases](https://github.com/xuanhhx/jiyu-scripts/releases) |
+| 极域管理工具 | v3.0.0 多语言版 | [jiyu_manager_v3.0.0_multilang.cmd](https://github.com/xuanhhx/jiyu-scripts/releases/download/v3.0.0/jiyu_manager_v3.0.0_multilang.cmd) | [releases](https://github.com/xuanhhx/jiyu-scripts/releases) |
 
 ### Web（单文件 HTML，双击浏览器打开）
 
