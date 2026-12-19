@@ -35,6 +35,7 @@ exe = EXE(
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
+    version='version.txt',
     codesign_identity=None,
     entitlements_file=None,
     icon='fileattr_v1.ico',
