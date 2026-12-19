@@ -13,7 +13,7 @@
 |---|---|---|---|
 | 计算器 | v2.0.0 多语言增强版 | [calculator_v2.0.0_multilang.exe](https://github.com/xuanhhx/calculator/releases/download/v2.0.0/calculator_v2.0.0_multilang.exe) | [releases](https://github.com/xuanhhx/calculator/releases) |
 | FileAttrTool v1 C++ | v2.0.0 多语言增强版 | [FileAttrTool_v1_cpp_v2.0.0_multilang.exe](https://github.com/xuanhhx/fileattrtool/releases/download/fileattr-v1-cpp-v2.0.0/FileAttrTool_v1_cpp_v2.0.0_multilang.exe) | [releases](https://github.com/xuanhhx/fileattrtool/releases) |
-| FileAttrTool v2 C++ | v2.0.0 | [FileAttrTool_v2_cpp.exe](https://github.com/xuanhhx/fileattrtool/releases/download/fileattr-v2-cpp/FileAttrTool_v2_cpp.exe) | [releases](https://github.com/xuanhhx/fileattrtool/releases) |
+| FileAttrTool v2 C++ | v2.0.0 多语言增强版 | [FileAttrTool_v2_cpp_v2.0.0_multilang.exe](https://github.com/xuanhhx/fileattrtool/releases/download/fileattr-v2-cpp-v2.0.0/FileAttrTool_v2_cpp_v2.0.0_multilang.exe) | [releases](https://github.com/xuanhhx/fileattrtool/releases) |
 | AutoPacker C++ | v2.0.0 多语言重写版 | [AutoPacker_cpp_v2.0.0.exe](https://github.com/xuanhhx/autopacker/releases/download/cpp-v2.0.0/AutoPacker_cpp_v2.0.0.exe) | [releases](https://github.com/xuanhhx/autopacker/releases) |
 | 闹钟 C++ | v1.0.0 原生重写版 | [alarm_cpp_v1.0.0.exe](https://github.com/xuanhhx/alarms-clock-web/releases/download/alarm-cpp-v1.0.0/alarm_cpp_v1.0.0.exe) | [releases](https://github.com/xuanhhx/alarms-clock-web/releases) |
 | 生辰钟 C++ | v1.0.0 | [ageclock_cpp_v1.0.0.exe](https://github.com/xuanhhx/alarms-clock-web/releases/download/ageclock-cpp-v1.0.0/ageclock_cpp_v1.0.0.exe) | [releases](https://github.com/xuanhhx/alarms-clock-web/releases) |
