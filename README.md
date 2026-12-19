@@ -3,6 +3,58 @@
 多个独立 Windows 桌面工具与网页小游戏的集合。每个子项目各自维护为**独立 git 仓库**，
 本仓库只负责工作区级别的源码、构建脚本与说明文档。
 
+## 最新版下载（按编程语言分类）
+
+下表按**实现语言**汇总各工具的最新版下载直链。所有发布页均保留历史版本，点击「发布页」可下载旧版。
+
+### C++（原生 Win32 / GDI，静态链接、零运行时依赖）
+
+| 工具 | 最新版 | 下载 | 发布页 |
+|---|---|---|---|
+| 计算器 | v2.0.0 多语言增强版 | [calculator_v2.0.0_multilang.exe](https://github.com/xuanhhx/calculator/releases/download/v2.0.0/calculator_v2.0.0_multilang.exe) | [releases](https://github.com/xuanhhx/calculator/releases) |
+| FileAttrTool v1 C++ | v1.0.0 | [FileAttrTool_v1_cpp.exe](https://github.com/xuanhhx/fileattrtool/releases/download/fileattr-v1-cpp/FileAttrTool_v1_cpp.exe) | [releases](https://github.com/xuanhhx/fileattrtool/releases) |
+| FileAttrTool v2 C++ | v2.0.0 | [FileAttrTool_v2_cpp.exe](https://github.com/xuanhhx/fileattrtool/releases/download/fileattr-v2-cpp/FileAttrTool_v2_cpp.exe) | [releases](https://github.com/xuanhhx/fileattrtool/releases) |
+| AutoPacker C++ | v2.0.0 多语言重写版 | [AutoPacker_cpp_v2.0.0.exe](https://github.com/xuanhhx/autopacker/releases/download/cpp-v2.0.0/AutoPacker_cpp_v2.0.0.exe) | [releases](https://github.com/xuanhhx/autopacker/releases) |
+| 闹钟 C++ | v1.0.0 原生重写版 | [alarm_cpp_v1.0.0.exe](https://github.com/xuanhhx/alarms-clock-web/releases/download/alarm-cpp-v1.0.0/alarm_cpp_v1.0.0.exe) | [releases](https://github.com/xuanhhx/alarms-clock-web/releases) |
+| 生辰钟 C++ | v1.0.0 | [ageclock_cpp_v1.0.0.exe](https://github.com/xuanhhx/alarms-clock-web/releases/download/ageclock-cpp-v1.0.0/ageclock_cpp_v1.0.0.exe) | [releases](https://github.com/xuanhhx/alarms-clock-web/releases) |
+| 右键菜单管理 C++ | v1.0.0 | [contextmenu_cpp_v1.0.0.exe](https://github.com/xuanhhx/system-tools-manager/releases/download/ctxmenu-cpp-v1.0.0/contextmenu_cpp_v1.0.0.exe) | [releases](https://github.com/xuanhhx/system-tools-manager/releases) |
+| 小游戏合集（C++ 内嵌 MiniBlink 内核） | v1.0.0 单文件版 | [minigame_suite_v1.0.0.exe](https://github.com/xuanhhx/web-games/releases/download/v1.0.0/minigame_suite_v1.0.0.exe) | [releases](https://github.com/xuanhhx/web-games/releases) |
+
+### Python（PyInstaller 单文件，内置运行时、免安装）
+
+| 工具 | 最新版 | 下载 | 发布页 |
+|---|---|---|---|
+| FileAttrTool v1 | v1.3.0 多语言增强版 | [FileAttrTool_v1.3.0_multilang.exe](https://github.com/xuanhhx/fileattrtool/releases/download/fileattr-v1.3.0/FileAttrTool_v1.3.0_multilang.exe) | [releases](https://github.com/xuanhhx/fileattrtool/releases) |
+| FileAttrTool v2（PyQt） | v2.2.0 源码重编译版 | [FileAttrTool_v2.2.0.exe](https://github.com/xuanhhx/fileattrtool/releases/download/fileattr-v2.2.0/FileAttrTool_v2.2.0.exe) | [releases](https://github.com/xuanhhx/fileattrtool/releases) |
+| AutoPacker | v1.2.0 多语言增强版 | [AutoPacker_v1.2.0_multilang.exe](https://github.com/xuanhhx/autopacker/releases/download/v1.2.0/AutoPacker_v1.2.0_multilang.exe) | [releases](https://github.com/xuanhhx/autopacker/releases) |
+| 闹钟 | v2.1.0 换图标 + 弹窗/自启修复版 | [alarm_v2.1.0.exe](https://github.com/xuanhhx/alarms-clock-web/releases/download/alarm-v2.1.0/alarm_v2.1.0.exe) | [releases](https://github.com/xuanhhx/alarms-clock-web/releases) |
+| 生辰钟 | v1.1.0 换图标版 | [ageclock_v1.1.0_final.exe](https://github.com/xuanhhx/alarms-clock-web/releases/download/ageclock-v1.1.0/ageclock_v1.1.0_final.exe) | [releases](https://github.com/xuanhhx/alarms-clock-web/releases) |
+| 右键菜单管理 | v1.2.0 分级绘制版 | [contextmenu_v1.2.0_final.exe](https://github.com/xuanhhx/system-tools-manager/releases/download/ctxmenu-v1.2.0/contextmenu_v1.2.0_final.exe) | [releases](https://github.com/xuanhhx/system-tools-manager/releases) |
+
+### C# / .NET（WinForms）
+
+| 工具 | 最新版 | 下载 | 发布页 |
+|---|---|---|---|
+| 文件夹对比同步工具 | v1.0.0 单文件版 | [FolderSyncTool_v1.0.0.exe](https://github.com/xuanhhx/folder-sync-tool/releases/download/v1.0.0/FolderSyncTool_v1.0.0.exe) | [releases](https://github.com/xuanhhx/folder-sync-tool/releases) |
+| 开机自启动管理器 | v1.1.0 瘦身版 | [startup_manager_v1.1.0_slim.exe](https://github.com/xuanhhx/system-tools-manager/releases/download/startup-v1.1.0/startup_manager_v1.1.0_slim.exe) | [releases](https://github.com/xuanhhx/system-tools-manager/releases) |
+| TaskbarIconHider | v1.1.0 换图标版 | [TaskbarIconHider_v1.1.0_icon.exe](https://github.com/xuanhhx/taskbariconhider/releases/download/v1.1.0/TaskbarIconHider_v1.1.0_icon.exe) | [releases](https://github.com/xuanhhx/taskbariconhider/releases) |
+
+### 批处理（Batch / cmd）
+
+| 工具 | 最新版 | 下载 | 发布页 |
+|---|---|---|---|
+| 极域管理工具 | v2.0.0 菜单式 | [jiyu_manager_v2.0.0.cmd](https://github.com/xuanhhx/jiyu-scripts/releases/download/v2.0.0/jiyu_manager_v2.0.0.cmd) | [releases](https://github.com/xuanhhx/jiyu-scripts/releases) |
+
+### Web（单文件 HTML，双击浏览器打开）
+
+| 工具 | 最新版 | 下载 | 发布页 |
+|---|---|---|---|
+| 闹钟网页版 | v2.0.0 | [alarm_v2_web.html](https://github.com/xuanhhx/alarms-clock-web/releases/download/alarm-v2.0.0/alarm_v2_web.html) | [releases](https://github.com/xuanhhx/alarms-clock-web/releases) |
+| 生辰钟网页版 | v1.1.0 | [ageclock_web.html](https://github.com/xuanhhx/alarms-clock-web/releases/download/ageclock-v1.1.0/ageclock_web.html) | [releases](https://github.com/xuanhhx/alarms-clock-web/releases) |
+
+> 说明：以上均为 GitHub Releases 直链。若遇到下载问题，可打开对应「发布页」手动下载；
+> 每个发布页都保留了全部历史版本（初版 / 换图标版 / 旧版本）。
+
 ## 目录结构
 
 ```
