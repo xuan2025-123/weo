@@ -899,8 +899,8 @@ def _show_about():
 
     head = ttk.Label(dlg, text='AutoPacker', font=('Segoe UI', 14, 'bold'))
     head.pack(padx=(28, 28), pady=(20, 8))
-    ttk.Label(dlg, text='作者: %s' % APP_AUTHOR).pack(padx=(28, 28))
-    ttk.Label(dlg, text='仓库:').pack(anchor='w', padx=(28, 28), pady=(10, 0))
+    ttk.Label(dlg, text='%s: %s' % (L('a_author'), APP_AUTHOR)).pack(padx=(28, 28))
+    ttk.Label(dlg, text='%s:' % L('a_repo')).pack(anchor='w', padx=(28, 28), pady=(10, 0))
     link = tk.Label(dlg, text=APP_REPO, fg='#0563C1', cursor='hand2',
                     font=('Segoe UI', 9, 'underline'))
     link.pack(padx=(48, 28))
@@ -913,9 +913,9 @@ def _show_about():
             pass
     link.bind('<Button-1>', _open_repo)
 
-    ttk.Label(dlg, text='支持 %d 种语言 / 地区变体' % len(TAGS)).pack(
+    ttk.Label(dlg, text=L('a_count') % len(TAGS)).pack(
         padx=(28, 28), pady=(12, 4))
-    ttk.Button(dlg, text='OK', command=dlg.destroy).pack(pady=(8, 18))
+    ttk.Button(dlg, text=L('a_ok'), command=dlg.destroy).pack(pady=(8, 18))
 
     dlg.update_idletasks()
     try:
@@ -982,7 +982,8 @@ def main():
     if args.dump_lang:
         import json as _j
         keys = ['tag', 'title', 'font', 'rtl', 'grp_paths', 'btn_start',
-                'st_ready', 'menu_about', 'err_time_invalid']
+                'st_ready', 'menu_about', 'err_time_invalid',
+                'a_author', 'a_repo', 'a_count', 'a_ok']
         obj = {k: _LOC.get(k) for k in keys}
         obj['_effective_tag'] = _LANG_TAG
         text = _j.dumps(obj, ensure_ascii=False)

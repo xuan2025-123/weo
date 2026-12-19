@@ -74,7 +74,11 @@
     "src_type_file": "单个文件",
     "src_type_folder": "文件夹",
     "lbl_src_file": "源文件:",
-    "err_src_invalid_file": "请选择有效的源文件"
+    "err_src_invalid_file": "请选择有效的源文件",
+    "a_author": "作者",
+    "a_repo": "仓库",
+    "a_count": "支持 %d 种语言 / 地区变体",
+    "a_ok": "确定"
   },
   {
     "tag": "zh-TW",
@@ -151,7 +155,11 @@
     "src_type_file": "單一檔案",
     "src_type_folder": "資料夾",
     "lbl_src_file": "來源檔案:",
-    "err_src_invalid_file": "請選擇有效的來源檔案"
+    "err_src_invalid_file": "請選擇有效的來源檔案",
+    "a_author": "作者",
+    "a_repo": "專案網址",
+    "a_count": "支援 %d 種語言 / 地區變體",
+    "a_ok": "確定"
   },
   {
     "tag": "en-US",
@@ -228,7 +236,11 @@
     "src_type_file": "Single file",
     "src_type_folder": "Folder",
     "lbl_src_file": "Source file:",
-    "err_src_invalid_file": "Select a valid source file"
+    "err_src_invalid_file": "Select a valid source file",
+    "a_author": "Author",
+    "a_repo": "Repository",
+    "a_count": "Supports %d languages / regional variants",
+    "a_ok": "OK"
   },
   {
     "tag": "en-GB",
@@ -305,7 +317,11 @@
     "src_type_file": "Single file",
     "src_type_folder": "Folder",
     "lbl_src_file": "Source file:",
-    "err_src_invalid_file": "Select a valid source file"
+    "err_src_invalid_file": "Select a valid source file",
+    "a_author": "Author",
+    "a_repo": "Repository",
+    "a_count": "Supports %d languages / regional variants",
+    "a_ok": "OK"
   },
   {
     "tag": "es-ES",
@@ -382,7 +398,11 @@
     "src_type_file": "Archivo único",
     "src_type_folder": "Carpeta",
     "lbl_src_file": "Archivo de origen:",
-    "err_src_invalid_file": "Seleccione un archivo válido"
+    "err_src_invalid_file": "Seleccione un archivo válido",
+    "a_author": "Autor",
+    "a_repo": "Repositorio",
+    "a_count": "Admite %d idiomas / variantes regionales",
+    "a_ok": "Aceptar"
   },
   {
     "tag": "es-419",
@@ -459,7 +479,11 @@
     "src_type_file": "Archivo único",
     "src_type_folder": "Carpeta",
     "lbl_src_file": "Archivo de origen:",
-    "err_src_invalid_file": "Seleccione un archivo válido"
+    "err_src_invalid_file": "Seleccione un archivo válido",
+    "a_author": "Autor",
+    "a_repo": "Repositorio",
+    "a_count": "Admite %d idiomas / variantes regionales",
+    "a_ok": "Aceptar"
   },
   {
     "tag": "pt-PT",
@@ -536,7 +560,11 @@
     "src_type_file": "Ficheiro único",
     "src_type_folder": "Pasta",
     "lbl_src_file": "Ficheiro de origem:",
-    "err_src_invalid_file": "Selecione um ficheiro válido"
+    "err_src_invalid_file": "Selecione um ficheiro válido",
+    "a_author": "Autor",
+    "a_repo": "Repositório",
+    "a_count": "Suporta %d idiomas / variantes regionais",
+    "a_ok": "OK"
   },
   {
     "tag": "pt-BR",
@@ -613,7 +641,11 @@
     "src_type_file": "Arquivo único",
     "src_type_folder": "Pasta",
     "lbl_src_file": "Arquivo de origem:",
-    "err_src_invalid_file": "Selecione um arquivo válido"
+    "err_src_invalid_file": "Selecione um arquivo válido",
+    "a_author": "Autor",
+    "a_repo": "Repositório",
+    "a_count": "Suporta %d idiomas / variantes regionais",
+    "a_ok": "OK"
   },
   {
     "tag": "fr-FR",
@@ -690,7 +722,11 @@
     "src_type_file": "Fichier unique",
     "src_type_folder": "Dossier",
     "lbl_src_file": "Fichier source :",
-    "err_src_invalid_file": "Sélectionnez un fichier valide"
+    "err_src_invalid_file": "Sélectionnez un fichier valide",
+    "a_author": "Auteur",
+    "a_repo": "Dépôt",
+    "a_count": "Prend en charge %d langues / variantes régionales",
+    "a_ok": "OK"
   },
   {
     "tag": "fr-CA",
@@ -767,7 +803,11 @@
     "src_type_file": "Fichier unique",
     "src_type_folder": "Dossier",
     "lbl_src_file": "Fichier source :",
-    "err_src_invalid_file": "Sélectionnez un fichier valide"
+    "err_src_invalid_file": "Sélectionnez un fichier valide",
+    "a_author": "Auteur",
+    "a_repo": "Dépôt",
+    "a_count": "Prend en charge %d langues / variantes régionales",
+    "a_ok": "OK"
   },
   {
     "tag": "de-DE",
@@ -844,7 +884,11 @@
     "src_type_file": "Einzelne Datei",
     "src_type_folder": "Ordner",
     "lbl_src_file": "Quelldatei:",
-    "err_src_invalid_file": "Bitte eine gültige Datei auswählen"
+    "err_src_invalid_file": "Bitte eine gültige Datei auswählen",
+    "a_author": "Autor",
+    "a_repo": "Projektseite",
+    "a_count": "Unterstützt %d Sprachen / regionale Varianten",
+    "a_ok": "OK"
   },
   {
     "tag": "de-CH",
@@ -921,7 +965,11 @@
     "src_type_file": "Einzelne Datei",
     "src_type_folder": "Ordner",
     "lbl_src_file": "Quelldatei:",
-    "err_src_invalid_file": "Bitte eine gültige Datei auswählen"
+    "err_src_invalid_file": "Bitte eine gültige Datei auswählen",
+    "a_author": "Autor",
+    "a_repo": "Projektseite",
+    "a_count": "Unterstützt %d Sprachen / regionale Varianten",
+    "a_ok": "OK"
   },
   {
     "tag": "ja-JP",
@@ -998,7 +1046,11 @@
     "src_type_file": "単一ファイル",
     "src_type_folder": "フォルダー",
     "lbl_src_file": "ソースファイル:",
-    "err_src_invalid_file": "有効なファイルを選択してください"
+    "err_src_invalid_file": "有効なファイルを選択してください",
+    "a_author": "作者",
+    "a_repo": "リポジトリ",
+    "a_count": "%d の言語 / 地域バリアントに対応",
+    "a_ok": "OK"
   },
   {
     "tag": "ru-RU",
@@ -1075,7 +1127,11 @@
     "src_type_file": "Один файл",
     "src_type_folder": "Папка",
     "lbl_src_file": "Исходный файл:",
-    "err_src_invalid_file": "Выберите допустимый файл"
+    "err_src_invalid_file": "Выберите допустимый файл",
+    "a_author": "Автор",
+    "a_repo": "Репозиторий",
+    "a_count": "Поддерживает %d языков / региональных вариантов",
+    "a_ok": "OK"
   },
   {
     "tag": "ar-SA",
@@ -1152,7 +1208,11 @@
     "src_type_file": "ملف واحد",
     "src_type_folder": "مجلد",
     "lbl_src_file": "الملف المصدر:",
-    "err_src_invalid_file": "يرجى اختيار ملف صالح"
+    "err_src_invalid_file": "يرجى اختيار ملف صالح",
+    "a_author": "المؤلف",
+    "a_repo": "المستودع",
+    "a_count": "يدعم %d لغة / متغيرات إقليمية",
+    "a_ok": "موافق"
   },
   {
     "tag": "id-ID",
@@ -1229,7 +1289,11 @@
     "src_type_file": "File tunggal",
     "src_type_folder": "Folder",
     "lbl_src_file": "File sumber:",
-    "err_src_invalid_file": "Pilih file yang valid"
+    "err_src_invalid_file": "Pilih file yang valid",
+    "a_author": "Penulis",
+    "a_repo": "Repositori",
+    "a_count": "Mendukung %d bahasa / varian regional",
+    "a_ok": "OK"
   },
   {
     "tag": "ms-MY",
@@ -1306,7 +1370,11 @@
     "src_type_file": "Fail tunggal",
     "src_type_folder": "Folder",
     "lbl_src_file": "Fail sumber:",
-    "err_src_invalid_file": "Pilih fail yang sah"
+    "err_src_invalid_file": "Pilih fail yang sah",
+    "a_author": "Penulis",
+    "a_repo": "Repositori",
+    "a_count": "Menyokong %d bahasa / varian serantau",
+    "a_ok": "OK"
   },
   {
     "tag": "ko-KR",
@@ -1383,7 +1451,11 @@
     "src_type_file": "단일 파일",
     "src_type_folder": "폴더",
     "lbl_src_file": "원본 파일:",
-    "err_src_invalid_file": "유효한 파일을 선택하세요"
+    "err_src_invalid_file": "유효한 파일을 선택하세요",
+    "a_author": "작성자",
+    "a_repo": "저장소",
+    "a_count": "%d개 언어 / 지역 변형 지원",
+    "a_ok": "확인"
   },
   {
     "tag": "it-IT",
@@ -1460,7 +1532,11 @@
     "src_type_file": "File singolo",
     "src_type_folder": "Cartella",
     "lbl_src_file": "File di origine:",
-    "err_src_invalid_file": "Selezionare un file valido"
+    "err_src_invalid_file": "Selezionare un file valido",
+    "a_author": "Autore",
+    "a_repo": "Repository",
+    "a_count": "Supporta %d lingue / varianti regionali",
+    "a_ok": "OK"
   },
   {
     "tag": "nl-NL",
@@ -1537,7 +1613,11 @@
     "src_type_file": "Enkel bestand",
     "src_type_folder": "Map",
     "lbl_src_file": "Bronbestand:",
-    "err_src_invalid_file": "Selecteer een geldig bestand"
+    "err_src_invalid_file": "Selecteer een geldig bestand",
+    "a_author": "Auteur",
+    "a_repo": "Repository",
+    "a_count": "Ondersteunt %d talen / regionale varianten",
+    "a_ok": "OK"
   },
   {
     "tag": "nl-BE",
@@ -1614,7 +1694,11 @@
     "src_type_file": "Enkel bestand",
     "src_type_folder": "Map",
     "lbl_src_file": "Bronbestand:",
-    "err_src_invalid_file": "Selecteer een geldig bestand"
+    "err_src_invalid_file": "Selecteer een geldig bestand",
+    "a_author": "Auteur",
+    "a_repo": "Repository",
+    "a_count": "Ondersteunt %d talen / regionale varianten",
+    "a_ok": "OK"
   },
   {
     "tag": "vi-VN",
@@ -1691,7 +1775,11 @@
     "src_type_file": "Một tệp",
     "src_type_folder": "Thư mục",
     "lbl_src_file": "Tệp nguồn:",
-    "err_src_invalid_file": "Chọn một tệp hợp lệ"
+    "err_src_invalid_file": "Chọn một tệp hợp lệ",
+    "a_author": "Tác giả",
+    "a_repo": "Kho lưu trữ",
+    "a_count": "Hỗ trợ %d ngôn ngữ / biến thể khu vực",
+    "a_ok": "OK"
   },
   {
     "tag": "pl-PL",
@@ -1768,6 +1856,10 @@
     "src_type_file": "Pojedynczy plik",
     "src_type_folder": "Folder",
     "lbl_src_file": "Plik źródłowy:",
-    "err_src_invalid_file": "Wybierz prawidłowy plik"
+    "err_src_invalid_file": "Wybierz prawidłowy plik",
+    "a_author": "Autor",
+    "a_repo": "Repozytorium",
+    "a_count": "Obsługuje %d języków / wariantów regionalnych",
+    "a_ok": "OK"
   }
 ]
