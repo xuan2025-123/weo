@@ -963,8 +963,23 @@ static void setLanguage(int idx)
     }
     g_langIdx = idx;
     L = &g_locales[idx];
-    if (g_font) DeleteObject(g_font);
+    // 字体切换：先创建新字体并重新绑定到所有控件，最后才删除旧字体。
+    // 旧实现先 DeleteObject 旧 g_font，控件仍持有已失效的旧句柄，
+    // 绘制时退回系统字体导致阿拉伯文/中文等显示成方块（豆腐块）。
+    HFONT oldFont = g_font;
     g_font = makeFont(L->font, 9);
+    if (g_hwnd) {
+        EnumChildWindows(g_hwnd, [](HWND c, LPARAM) -> BOOL {
+            SendMessageW(c, WM_SETFONT, (WPARAM)g_font, TRUE);
+            return TRUE;
+        }, 0);
+        // 列表列头与菜单使用系统字体，同样需要跟随语言字体重绘
+        if (g_hList) {
+            HWND hdr = ListView_GetHeader(g_hList);
+            if (hdr) SendMessageW(hdr, WM_SETFONT, (WPARAM)g_font, TRUE);
+        }
+    }
+    if (oldFont) DeleteObject(oldFont);
 
     if (g_hwnd) {
         // 更新 RTL 样式（运行时切换 ar-SA 需要）
