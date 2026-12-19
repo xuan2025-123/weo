@@ -30,6 +30,10 @@ dist/
 __pycache__/
 *.pyc
 
+# ---- .NET 构建中间产物 ----
+bin/
+obj/
+
 # ---- 敏感文件 ----
 .env
 *.pem

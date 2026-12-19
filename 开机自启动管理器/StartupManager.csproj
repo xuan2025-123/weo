@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <Nullable>disable</Nullable>
+    <AssemblyName>开机自启动管理器</AssemblyName>
+    <RootNamespace>StartupManager</RootNamespace>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Version>2.0.0</Version>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
+    <FileVersion>2.0.0.0</FileVersion>
+    <Company>Xuanhhx</Company>
+    <Authors>Xuanhhx</Authors>
+    <Product>开机自启动管理器</Product>
+    <Description>开机启动项管理工具 - https://github.com/xuanhhx/system-tools-manager</Description>
+    <Copyright>Xuanhhx</Copyright>
+    <NeutralLanguage>zh-CN</NeutralLanguage>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>
