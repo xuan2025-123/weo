@@ -51,6 +51,7 @@
 |---|---|---|---|
 | 闹钟网页版 | v2.0.0 | [alarm_v2_web.html](https://github.com/xuanhhx/alarms-clock-web/releases/download/alarm-v2.0.0/alarm_v2_web.html) | [releases](https://github.com/xuanhhx/alarms-clock-web/releases) |
 | 生辰钟网页版 | v1.1.0 | [ageclock_web.html](https://github.com/xuanhhx/alarms-clock-web/releases/download/ageclock-v1.1.0/ageclock_web.html) | [releases](https://github.com/xuanhhx/alarms-clock-web/releases) |
+| 网页小游戏合集（离线网页版） | html-v1.0.0 | [minigame_html_v1.0.0.zip](https://github.com/xuanhhx/web-games/releases/download/html-v1.0.0/minigame_html_v1.0.0.zip) | [releases](https://github.com/xuanhhx/web-games/releases) |
 
 > 说明：以上均为 GitHub Releases 直链。若遇到下载问题，可打开对应「发布页」手动下载；
 > 每个发布页都保留了全部历史版本（初版 / 换图标版 / 旧版本）。
