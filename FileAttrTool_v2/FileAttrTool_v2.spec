@@ -32,6 +32,8 @@ exe = EXE(
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
+    # 23 语言版本资源：CompanyName/Author=Xuanhhx，Comments/PrivateBuild=仓库链接
+    version='version.txt',
     codesign_identity=None,
     entitlements_file=None,
     # 关键：exe 文件图标（资源管理器显示）
