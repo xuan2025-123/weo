@@ -26,7 +26,7 @@
 |---|---|---|---|
 | FileAttrTool v1 | v1.3.0 多语言增强版 | [FileAttrTool_v1.3.0_multilang.exe](https://github.com/xuanhhx/fileattrtool/releases/download/fileattr-v1.3.0/FileAttrTool_v1.3.0_multilang.exe) | [releases](https://github.com/xuanhhx/fileattrtool/releases) |
 | FileAttrTool v2（PyQt） | v2.1.0 瘦身版 | [FileAttrTool_v2_v2.1.0_slim.exe](https://github.com/xuanhhx/fileattrtool/releases/download/fileattr-v2-pyqt-v2.1.0/FileAttrTool_v2_v2.1.0_slim.exe) | [releases](https://github.com/xuanhhx/fileattrtool/releases) |
-| AutoPacker | v1.2.0 多语言增强版 | [AutoPacker_v1.2.0_multilang.exe](https://github.com/xuanhhx/autopacker/releases/download/v1.2.0/AutoPacker_v1.2.0_multilang.exe) | [releases](https://github.com/xuanhhx/autopacker/releases) |
+| AutoPacker | v1.2.1 关于对话框本地化版 | [AutoPacker_v1.2.1_about_localized.exe](https://github.com/xuanhhx/autopacker/releases/download/v1.2.1/AutoPacker_v1.2.1_about_localized.exe) | [releases](https://github.com/xuanhhx/autopacker/releases) |
 | 闹钟 | v2.1.0 换图标 + 弹窗/自启修复版 | [alarm_v2.1.0.exe](https://github.com/xuanhhx/alarms-clock-web/releases/download/alarm-v2.1.0/alarm_v2.1.0.exe) | [releases](https://github.com/xuanhhx/alarms-clock-web/releases) |
 | 生辰钟 | v1.1.0 换图标版 | [ageclock_v1.1.0_final.exe](https://github.com/xuanhhx/alarms-clock-web/releases/download/ageclock-v1.1.0/ageclock_v1.1.0_final.exe) | [releases](https://github.com/xuanhhx/alarms-clock-web/releases) |
 | 右键菜单管理 | v1.2.0 分级绘制版 | [contextmenu_v1.2.0_final.exe](https://github.com/xuanhhx/system-tools-manager/releases/download/ctxmenu-v1.2.0/contextmenu_v1.2.0_final.exe) | [releases](https://github.com/xuanhhx/system-tools-manager/releases) |
