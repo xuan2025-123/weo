@@ -36,7 +36,7 @@
 | 工具 | 最新版 | 下载 | 发布页 |
 |---|---|---|---|
 | 文件夹对比同步工具 | v1.0.0 单文件版 | [FolderSyncTool_v1.0.0.exe](https://github.com/xuanhhx/folder-sync-tool/releases/download/v1.0.0/FolderSyncTool_v1.0.0.exe) | [releases](https://github.com/xuanhhx/folder-sync-tool/releases) |
-| 开机自启动管理器 | v2.0.0 多语言版 | [StartupManager_v2.0.0_multilang.exe](https://github.com/xuanhhx/system-tools-manager/releases/download/startup-v2.0.0/StartupManager_v2.0.0_multilang.exe) | [releases](https://github.com/xuanhhx/system-tools-manager/releases) |
+| 开机自启动管理器 | v2.0.0 多语言版 | [StartupManager_v2.0.0_multilang_slim.exe](https://github.com/xuanhhx/system-tools-manager/releases/download/startup-v2.0.0/StartupManager_v2.0.0_multilang_slim.exe) | [releases](https://github.com/xuanhhx/system-tools-manager/releases) |
 | 开机自启动管理器 | v1.1.0 瘦身版 | [startup_manager_v1.1.0_slim.exe](https://github.com/xuanhhx/system-tools-manager/releases/download/startup-v1.1.0/startup_manager_v1.1.0_slim.exe) | [releases](https://github.com/xuanhhx/system-tools-manager/releases) |
 | TaskbarIconHider | v2.0.0 多语言增强版 | [TaskbarIconHider_v2.0.0_multilang.exe](https://github.com/xuanhhx/taskbariconhider/releases/download/v2.0.0/TaskbarIconHider_v2.0.0_multilang.exe) | [releases](https://github.com/xuanhhx/taskbariconhider/releases) |
 
